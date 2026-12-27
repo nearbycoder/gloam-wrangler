@@ -9,11 +9,12 @@ import {icon} from '../icons.js';
 import * as pages from './pages.js';
 import {drawDawn} from './home.js';
 import {keepsakes} from './keepsakes.js';
+import {Survey,mapPage} from './survey.js';
 
 const $ = id => document.getElementById(id);
 const fps=60, dt=1/fps;
 const defaults={assist:false,simple:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,guide:true,captions:true,mute:false,volume:80,music:65,effects:70,speech:95};
-const screens={title:pages.title,pause:pages.pause,lose:pages.lose,guide:pages.guide,options:pages.settings,resetAsk:pages.confirm,leave:pages.confirm,camp:pages.camp,ending:pages.ending};
+const screens={title:pages.title,pause:pages.pause,lose:pages.lose,guide:pages.guide,options:pages.settings,resetAsk:pages.confirm,leave:pages.confirm,camp:pages.camp,ending:pages.ending,map:mapPage};
 function put(el,text) {if(el.textContent!==text)el.textContent=text;}
 
 class Trail {
@@ -26,7 +27,9 @@ class Trail {
     this.shelf=engine.p.stage;
     this.sound=new Mixer(this.opts);
     this.range=new Range(engine,this.opts);
+    this.survey=new Survey(this);
     this.controls=new Reins(this);
+    this.controls.route=this.savedRoute||[];
     this.endingTime=0;this.frameTime=0;this.carry=0;this.saveTimer=0;
     this.timeStep=0;this.pending=0;
     this.serial=engine.p.serial;
@@ -42,6 +45,9 @@ class Trail {
       if(data) {
         const saved=JSON.parse(data);
         if(!this.engine.restore(saved.run)) {this.badSave=true;return;}
+        if(this.engine.p.status===1 && Array.isArray(saved.route)) {
+          this.savedRoute=saved.route.slice(0,360).filter(q=>Number.isFinite(q?.x)&&Number.isFinite(q?.y)&&q.x>=54&&q.x<=1246&&q.y>=54&&q.y<=746);
+        }
         for(const [key,def] of Object.entries(defaults)){
           const v=saved.prefs?.[key];
           if(typeof v!==typeof def)continue;
@@ -55,7 +61,7 @@ class Trail {
   }
   save() {
     if(!this.canSave||this.badSave)return;
-    try {localStorage.setItem(saveKey,JSON.stringify({run:this.engine.snapshot(),prefs:this.opts}));}
+    try {localStorage.setItem(saveKey,JSON.stringify({run:this.engine.snapshot(),prefs:this.opts,route:this.controls.route}));}
     catch {this.canSave=false;this.note('Storage unavailable. Keep this tab open to play.',4400);}
     this.saveTimer=0;
   }
@@ -70,11 +76,12 @@ class Trail {
     this.field.width=Math.round(w*dpr);this.field.height=Math.round(h*dpr);
     this.c.setTransform(dpr,0,0,dpr,0,0);
     this.range.cam.fit(w,h);
+    this.survey.dirty=true;
     this.repaint=true;
   }
   listen() {
     addEventListener('resize',()=>this.resize());
-    addEventListener('blur',()=>{this.pause(true);this.controls.release();this.sound.suspend();});
+    addEventListener('blur',()=>{this.pause(true);this.controls.release(true);this.survey.release();this.sound.suspend();});
     addEventListener('focus',()=>{if(this.mode!=='pause'&&this.sound.ready)this.sound.unlock();});
     addEventListener('pagehide',()=>this.save());
     document.addEventListener('visibilitychange',()=>{
@@ -97,6 +104,14 @@ class Trail {
   }
   show(mode,keep=false) {
     const focus=document.activeElement;
+    if(this.mode==='ride'&&(mode==='map'||mode==='pause')){
+      this.pausedLine=null;
+      const line=this.currentLine;
+      if(line){
+        const offset=Math.max(0,(performance.now()-line.start)/1000);
+        if(offset<sounds[line.key][2]-.17)this.pausedLine={key:line.key,offset};
+      }
+    }
     const activeAction=focus?.dataset.action, activeValue=focus?.dataset.value;
     const panels='.scroll,.camp-main,.entry,.shop,.ranch-panel';
     const oldScroll=[...this.scene.querySelectorAll(panels)].map(el=>el.scrollTop);
@@ -106,16 +121,24 @@ class Trail {
     document.body.classList.toggle('reduced',this.opts.reduced);
     this.hud.hidden=mode!=='ride';
     this.scene.hidden=mode==='ride';
+    // Keep the live regions across menu redraws. Camp and dawn give speech
+    // an inline space so even the longest caption never covers a button.
+    const spoken=$('spoken'),toast=$('toast');
+    if(this.scene.contains(spoken))$('game').append(spoken);
+    if(this.scene.contains(toast))$('game').append(toast);
     this.carry=0;this.repaint=true;
-    if(!keep){this.controls.release();this.clearVoice();$('toast').hidden=true;}
+    if(!keep){this.controls.release(this.engine.p.status===1);this.clearVoice();$('toast').hidden=true;}
     if(mode==='ride'){
       this.scene.innerHTML='';
       this.hud.innerHTML=pages.hud(this);
       this.healthKey='';this.detailsKey='';
       this.labels();this.drawHud();this.field.focus({preventScroll:true});
       this.sound.scene(this.engine.p.stage===9?'afterglow':'switchgrass');
+      this.sound.weather(this.engine.p.weather===2);
     } else {
       this.scene.innerHTML=screens[mode](this);
+      this.scene.querySelector('.dialogue')?.append(spoken);
+      this.scene.querySelector('.dispatch')?.append(toast);
       for(const el of this.scene.querySelectorAll('canvas.portrait')) {
         const kind=+el.dataset.breed;
         el.width=168;el.height=168;
@@ -127,11 +150,12 @@ class Trail {
       const restored=keep&&this.controls.focusables().find(b=>b.dataset.action===activeAction&&b.dataset.value===activeValue&&b.classList.contains('found')===focus.classList.contains('found')&&b.dataset.range===focus.dataset.range);
       const target=restored||defaultFocus;
       target?.focus({preventScroll:true});
+      if(mode==='map')this.survey.bind();
       if(keep){
         this.scene.querySelectorAll(panels).forEach((el,i)=>el.scrollTop=oldScroll[i]||0);
       }
       if(mode==='title'&&!this.sound.ready)this.sound.scene('');
-      else if(['title','camp','ending','lose'].includes(mode))this.sound.scene('embers');
+      else if(['title','camp','ending','lose'].includes(mode)){this.sound.scene('embers');this.sound.weather(false);}
       if(mode==='ending'&&!keep){this.endingTime=0;this.say('down',350);}
     }
   }
@@ -150,6 +174,7 @@ class Trail {
     if(order!==null) {
       this.engine.order(3,Number(this.opts.assist));
       if(!this.engine.order(order,amount))return;
+      this.controls.release();
       this.range.reset();
       this.sound.lastStep=-1;
     }
@@ -160,7 +185,10 @@ class Trail {
     if(order!==null){
       this.sound.cue('snort',.41);
       this.say(nights[p.stage].voice,325);
+    }else if(this.pausedLine){
+      this.say(this.pausedLine.key,90,this.pausedLine.offset);
     }
+    this.pausedLine=null;
   }
   pause(auto=false) {
     if(this.mode!=='ride'||this.pending)return;
@@ -170,6 +198,7 @@ class Trail {
   back() {
     const m=this.mode;
     if(m==='ride')this.pause();
+    else if(m==='map')this.survey.close(false);
     else if(m==='pause')this.ride();
     else if(m==='options'||m==='guide')this.show(this.prev);
     else if(m==='resetAsk')this.show('options');
@@ -194,6 +223,11 @@ class Trail {
       case 'replay':this.ride(4,n);break;
       case 'easy':this.opts.assist=true;this.ride(1);break;
       case 'pause':this.pause();break;
+      case 'map':this.survey.open();break;
+      case 'mapClear':this.survey.clear();break;
+      case 'mapUndo':this.survey.undo();break;
+      case 'mapCancel':this.survey.close(false);break;
+      case 'mapRide':this.survey.close(true);break;
       case 'title':this.save();this.show('title');break;
       case 'guide':case 'options':this.prev=this.mode;this.show(cmd);break;
       case 'back':this.back();break;
@@ -205,8 +239,8 @@ class Trail {
       case 'buy':case 'train':case 'assign':
         if(e.order(cmd==='buy'?2:cmd==='train'?8:7,n)){
           this.sound.cue('buckle',.88);this.save();this.show('camp',true);
-          if(cmd==='buy'&&n===0){this.say('hand');this.note('New rider · choose a job in Range');}
-          else this.note(cmd==='assign'?'Role set for the next ride':'Training complete');
+          if(cmd==='buy'&&n===0){this.say('hand');this.note('New hand · see Range');}
+          else this.note(cmd==='assign'?'Role changed':cmd==='buy'?'Gear fitted':'Training complete');
         }break;
       case 'select':this.selection=n;this.show('camp',true);break;
       case 'item':this.shelf=n;this.show('camp',true);break;
@@ -243,17 +277,19 @@ class Trail {
   }
   clearVoice() {
     clearTimeout(this.sayTimer);clearTimeout(this.captionTimer);
+    this.currentLine=null;
     this.sound.silenceVoice();$('spoken').hidden=true;
   }
-  say(key,delay=0) {
+  say(key,delay=0,offset=0) {
     if(!voices[key])return;
     this.clearVoice();
+    this.currentLine={key,start:performance.now()+delay-offset*1000};
     this.sayTimer=setTimeout(()=>{
-      this.sound.speak(key);
+      this.sound.speak(key,offset);
       if(this.opts.captions) {
         const s=$('spoken');s.hidden=false;
         s.innerHTML='<b>Amos</b> '+voices[key];
-        this.captionTimer=setTimeout(()=>s.hidden=true,Math.max(2180,sounds[key][2]*1000+190));
+        this.captionTimer=setTimeout(()=>s.hidden=true,Math.max(offset?1200:2180,(sounds[key][2]-offset)*1000+190));
       }
     },delay);
   }
@@ -281,6 +317,10 @@ class Trail {
     }
     if(tag===12||tag===13) {
       this.pending=tag===13?.55:p.stage===9?1.55:.92;
+      if(tag===12&&p.stage===9){
+        this.hud.classList.add('sunrise');
+        this.clearVoice();$('toast').hidden=true;
+      }
       this.controls.release();this.save();
     }
   }
@@ -334,7 +374,7 @@ class Trail {
       while(this.carry>=dt&&!this.pending) {
         e.tick(...this.controls.sample());
         for(;this.serial<p.serial;this.serial++)this.signal(p.message[this.serial%32]);
-        this.sound.steps(p);
+        this.sound.steps(p,e.inWater);
         this.carry-=dt;
       }
       if((this.saveTimer+=elapsed)>2.5 && p.active)this.save();
@@ -346,6 +386,8 @@ class Trail {
         this.show(p.status===2?'camp':p.status===4?'ending':'lose');
         if(p.status===2&&nights[p.stage].after)this.say(nights[p.stage].after,260);
       }
+    }else if(this.mode==='map') {
+      this.survey.update(elapsed);
     }else if(this.mode==='ending') {
       this.endingTime+=elapsed;
       drawDawn(this.c,this.range.cam,this.opts.reduced?3.8:this.endingTime,this.opts.reduced);

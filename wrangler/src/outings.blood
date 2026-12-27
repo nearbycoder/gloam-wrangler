@@ -1,5 +1,26 @@
 namespace wrangler
 
+// The same surveyed line shapes the riverbed, ripples, hoof splashes
+// and stamina boost. Zero marks a dry range.
+priv fn stream(stage: u32, x: f64) -> f64 {
+    if stage != 2 && stage != 6 && stage != 10 && stage != 13 { return 0.0 }
+    let t = stage.to_f64() * 0.74
+    419.0 + 128.0 * std.f64.sin(x / 173.0 + t) + 38.0 * std.f64.cos(x / 79.0 - t)
+}
+
+priv fn crossing(p: Prairie) -> bool {
+    let y = stream(p.stage.to_u32(), p.player.pos.x)
+    if y == 0.0 { return false }
+    let d = p.player.pos.y - y
+    d > -39.0 && d < 39.0
+}
+
+@export("gloam_ford")
+pub fn ford(stage: u32, x: f64) -> f64 { stream(stage, x) }
+
+@export("gloam_splash")
+pub fn splash(p: Prairie) -> u32 { if crossing(p) { 1 } else { 0 } }
+
 // A keepsake is an optional, physical target for the rope. The earring in
 // the last story chapter is held in the eye of the false sun itself.
 priv fn prepareRange(mut p: Prairie) {

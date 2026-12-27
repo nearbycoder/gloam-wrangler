@@ -1,4 +1,5 @@
 import { TAU, sin, cos, abs, min, max, clamp, mix, random, ink, cream, path, poly, line, oval, curl, glow, star, grad, canvas, place } from './ink.js';
+import {Stream,landmarks,skyWeather} from './frontier.js';
 
 // Horizon, ground and dry brush are separate ink plates, cached per range.
 // Small live tufts, birds, dust, smoke and the walking town animate on top.
@@ -19,7 +20,7 @@ const ridge = [
   [0,168],[54,157],[79,152],[84,146],[95,145],[97,129],[101,127],[105,105],[113,102],[122,103],[125,116],[130,120],[131,110],[137,112],[142,142],[156,143],[166,153],[185,156],[224,158],[260,150],[268,139],[283,136],[287,128],[294,126],[297,109],[306,106],[308,87],[315,85],[331,85],[337,88],[346,85],[363,86],[367,106],[376,108],[378,133],[390,138],[399,140],[410,150],[463,160],[508,170],[570,163],[609,153],[625,146],[631,139],[645,137],[646,118],[653,114],[657,115],[659,121],[665,122],[666,136],[679,131],[683,105],[685,97],[713,95],[723,92],[738,95],[743,121],[749,126],[755,126],[759,138],[771,144],[813,157],[881,161],[946,151],[973,139],[997,131],[998,114],[1007,107],[1017,110],[1020,129],[1038,137],[1046,144],[1092,156],[1133,152],[1155,146],[1164,131],[1178,129],[1182,116],[1186,112],[1189,98],[1196,94],[1230,94],[1247,96],[1250,109],[1254,109],[1256,134],[1272,136],[1285,144],[1343,151],[1364,148],[1380,138],[1393,134],[1401,104],[1416,103],[1419,131],[1423,136],[1452,150],[1491,156],[1542,166],[1600,163]
 ];
 
-function mesa(c, r, n, palette) {
+export function mesa(c, r, n, palette) {
   const yOffset = [7,14,24][n];
   c.save();
   if (n === 0) { c.translate(1600,-8); c.scale(-1,1.04); }
@@ -128,7 +129,7 @@ function yucca(c,x,y,k,pal) {
 }
 
 const bank = 260;
-function groundPlate(stage, simple) {
+function groundPlate(stage, simple, stream,engine) {
   const r = random(923+stage*848), pal = colors(stage);
   const ratio = simple ? 1 : 1.45;
   const surface = canvas((1300+bank*2)*ratio,(800+bank*2)*ratio), c=surface.getContext('2d');
@@ -155,8 +156,10 @@ function groundPlate(stage, simple) {
     c.fillStyle= i%5===0 ? '#c891b52e' : '#160e3226';
     c.fillRect(x,y,.4+r()*3,.65+r()*1.2);
   }
+  stream.paint(c);
   for(let i=0;i<2400;i++){
     const x=r()*1800-bank, y=r()*1290-bank, control=sin(x*.019)+cos(y*.04-x*.009);
+    if(stream.active&&abs(y-engine.ford(x))<39)continue;
     const tall=control>.76;
     const h= (tall ? 8:4)+r()*9;
     const k=y>806 || y<0 || x<15 || x>1280 ? 1.33 : .76;
@@ -253,11 +256,13 @@ export class Camera {
 }
 
 export class Country {
-  constructor(stage,simple) {
+  constructor(stage,simple,engine) {
     this.stage=stage;
     this.simple=simple;
+    this.engine=engine;
+    this.stream=new Stream(engine);
     this.sky=skyPlate(stage);
-    this.ground=groundPlate(stage,simple);
+    this.ground=groundPlate(stage,simple,this.stream,engine);
     const r=random(454+stage);
     this.tufts=Array.from({length:simple?100:360},()=>({ x:r()*1340-25,y:r()*870-25,h:6+r()*13,phase:r()*TAU }));
     this.pal=colors(stage);
@@ -290,6 +295,7 @@ export class Country {
       c.bezierCurveTo(moonX+radius*.05,moonY+radius*.9,moonX+radius*.68,moonY-radius*.31,moonX+radius*.22,moonY-radius*.976);
       c.fillStyle='#ffdf9e';c.fill();
     }
+    if(this.engine)landmarks(c,cam,skyH,this.engine.p,t);
     const townX= w*(.126+.044*sin(t*.065))+ox*.096;
     town(c,townX,skyH*.713,min(skyH/238,w/576),t);
     // The upper edge blends into the last ridge, then the camera tracks the field.
@@ -304,8 +310,10 @@ export class Country {
     c.fillStyle=grad(c,0,skyH*.72,0,top+1,[[0,pal[6]+'00'],[1,pal[6]]]);
     c.fillRect(0,skyH*.72,w,skyH*.105);
     c.save();c.translate(ox,oy);c.scale(s,sy);
+    this.stream.shimmer(c,t,this.simple);
     for (const a of this.tufts) {
       if (a.x*s+ox<-18||a.x*s+ox>w+16||a.y*sy+oy<top+4) continue;
+      if(this.stream.active&&abs(a.y-this.engine.ford(a.x))<40)continue;
       const bend=still?0:sin(t*1.7+a.x*.027+a.phase*.5)*a.h*.31;
       grass(c,a.x,a.y,a.h,3+bend,pal[8]+'9f',pal[9]);
     }
@@ -317,5 +325,6 @@ export class Country {
       }
     }
     c.restore();
+    if(this.engine)skyWeather(c,cam,this.engine.p,t,this.simple,still);
   }
 }

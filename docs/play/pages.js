@@ -13,7 +13,7 @@ const credit = `<a class="small-link" href="${coffee}" target="_blank" rel="noop
 const back = () => side('back','Back','back');
 const money = n => `<span class="balance">${icon('post')} ${n} <span>lamplight</span></span>`;
 const heading = (top,main) => `<div class="heading"><div class="kicker">${top}</div><h2>${main}</h2></div>`;
-const rating = n => `<span class="stars" aria-label="${n} of 3 stars">${[1,2,3].map(i=>`<span class="${i<=n?'lit':''}">${icon('star',true)}</span>`).join('')}</span>`;
+const rating = n => `<span class="stars" role="img" aria-label="${n} of 3 stars">${[1,2,3].map(i=>`<span class="${i<=n?'lit':''}">${icon('star',true)}</span>`).join('')}</span>`;
 
 export function title(host) {
   const p=host.engine.p;
@@ -44,7 +44,7 @@ export function pause(host) {
     ${p.album.kept[p.stage]||!p.keepsake.x?'':`<div class="rumour">${engraving(p.stage)}<div><b>Optional · ${keepsakes[p.stage].name}</b><small>${keepsakes[p.stage].hint}</small></div></div>`}
     <div class="resumes">${action('resume',icon('play',true)+'Resume ride','button','',true)}
     ${action('retry',icon('reset')+'Restart night','button secondary')}</div>
-    <div class="sub-actions">${side('guide','How to ride','book')}${side('options','Settings','settings')}</div>
+    <div class="sub-actions">${side('map','Trail map','map')}${side('guide','How to ride','book')}${side('options','Settings','settings')}</div>
     <div class="sub-actions">${p.ranch.frontier?side('leave','To camp','camp'):''}${side('title','Save &amp; title','moon')}</div>
     <footer>${credit}</footer>
   </section>`;
@@ -98,6 +98,7 @@ export const controlRows = [
   ['Gallop','Hold Space / Shift','Toggle Spur','Hold A / RT'],
   ['Whistle','E','Whistle / right click','X / LB'],
   ['Clear the line','R','Cut','B'],
+  ['Trail map','Q','Map','Y'],
   ['Pause / back','Esc / P','Pause / Back','Menu / B in menus'],
   ['Pick / confirm','Arrows / Enter','Tap or click','D-pad / A'],
   ['Next menu item','Tab','Tap or click','RB / LB'],
@@ -114,6 +115,7 @@ export function guide(host) {
       </div>
       <p class="guide-note">Red rifts cost one flame and can scare off a follower. A whistle calms nearby shapes. Easy trail in Settings removes the timer.</p>
       <p class="guide-note">Each fence keeps the shape you rode. Its whole interior gives shelter. Gold medallions mark lost keepsakes. Loop one for its story and four lamplight. They’re optional, and the pause menu has a clue for each ride.</p>
+      <p class="guide-note">Cool your horse in a blue creek to recover stamina. Rain speeds healing in the light. Wind carries the herd sideways, and a red sky makes rifts move faster.</p>
       <div class="controls-list"><div><b>Action</b><b>Keyboard</b><b>Touch / mouse</b><b>Gamepad</b></div>
       ${controlRows.map(r=>`<div>${r.map(str=>`<span>${str}</span>`).join('')}</div>`).join('')}</div>
       <p class="guide-note">Drag to trace a route. June follows as you draw and keeps going when you lift. Tap a point or draw a new path to change direction. Press M to mute. In camp, hold LT while moving the right stick to scroll the story.</p>
@@ -129,7 +131,7 @@ function stable(host) {
     const price=engine.quote(i), rank=r.kit[i];
     return `<button class="purchase" data-action="buy" data-value="${i}" aria-disabled="${!price||price>r.bank}">
       <span class="item-icon">${icon(sym)}</span>
-      <span class="desc"><b>${name} <span class="rank" aria-label="Rank ${rank} of 2">${'◆'.repeat(rank)}${'◇'.repeat(2-rank)}</span></b>
+      <span class="desc"><b>${name} <span class="rank" role="img" aria-label="Rank ${rank} of 2">${'◆'.repeat(rank)}${'◇'.repeat(2-rank)}</span></b>
       <small>${text}</small></span><span class="cost">${price?icon('post')+price:icon('check')+'Max'}</span>
     </button>`;
   }).join('')}</div>`;
@@ -148,7 +150,7 @@ function assignments(host) {
   const price=engine.quote(6+n);
   return `<p class="panel-intro">Choose a post or rider. Change roles freely between rides. Training stays with them.</p>
    <div class="roster">${roster.map((s,i)=>active[i]?action('select',icon(i<5?'post':'hat')+s,'tag '+(n===i?'chosen':''),i):'').join('')}</div>
-   <div class="role-info"><b>${roster[n]} · ${lamp?'beacon':'rider'} <span class="rank">${'◆'.repeat(level)}${'◇'.repeat(4-level)}</span></b>
+   <div class="role-info"><b>${roster[n]} · ${lamp?'beacon':'rider'} <span class="rank" role="img" aria-label="Rank ${level} of 4">${'◆'.repeat(level)}${'◇'.repeat(4-level)}</span></b>
    <div class="roles">${choices.map(([name],i)=>action('assign',(i===index?icon('check'):'')+name,'tag '+(index===i?'chosen':''),n*3+i)).join('')}</div>
    <p>${choices[index][1]}</p>
    <div class="train">${price?`<button class="button gold" data-action="train" data-value="${n}" aria-disabled="${r.bank<price}">Train ${icon('post')}${price}</button>`:'<b>Fully trained</b>'}
@@ -191,7 +193,7 @@ export function camp(host) {
   const next=engine.quote(5), night=nights[next], done=p.stars>0;
   return `<section class="camp-page dialog wide-panel">
     <header>
-      <div class="camp-brand"><img src="../media/brand.svg" alt="">Bellwether <span>Ranch</span></div>
+      <div class="dispatch"><div class="camp-brand"><img src="../media/brand.svg" alt="">Bellwether <span>Ranch</span></div></div>
       <div class="flex">${money(r.bank)}${round('options','Settings','settings')}${round('title','Title screen','moon')}</div>
     </header>
     <div class="camp-main">
@@ -200,7 +202,7 @@ export function camp(host) {
         <h2>${done?nights[p.stage].title:'Bellwether'}</h2>
         ${done?`<div class="result">${rating(p.stars)} <b>+${p.earned} lamplight</b> · ${timeText(p.time)} <span> / ${timeText(p.contract.ace)} par</span></div>`:''}
         <p class="story">${done?nights[p.stage].story:'The light you left on the prairie will be there when you ride out again.'}</p>
-        ${done && p.stage!==9 ? `<div class="tally"><span>${p.delivered} home</span><span>${p.ferry} by hand</span><span>${p.pastured} from posts</span></div>`:''}
+        ${done && p.stage!==9 ? `<div class="tally"><span>${p.delivered} home</span><span>${p.ferry} by crew</span><span>${p.pastured} by posts</span>${p.passive?`<span>+${p.passive} from grazing</span>`:''}</div>`:''}
         ${p.found?`<button class="found" data-action="tab" data-value="3">${engraving(p.stage)}<span>${keepsakes[p.stage].name} · +4 stored</span>${icon('next')}</button>`:''}
         <div class="next-up">
           <div class="kicker">${next<10?'Up next · Night '+pad(next+1):'New roundup '+pad(r.roundups+1)}</div>
@@ -214,7 +216,7 @@ export function camp(host) {
         <div class="shop">${[stable,assignments,journal,lostAndFound][tab](host)}</div>
       </div>
     </div>
-    <footer class="camp-footer"><div class="kicker">${r.light}/5 beacons <span>· ${r.members} shadows home</span></div>
+    <footer class="camp-footer"><div class="dialogue"><div class="kicker">${r.light}/5 beacons <span>· ${r.members} shadows home</span></div></div>
       ${action('next', (next<10?'Ride out':'Start roundup')+icon('next'),'button','',true)}
     </footer>
   </section>`;
@@ -227,24 +229,24 @@ export function ending(host) {
       <div class="kicker">Day one &nbsp; ✦ &nbsp; Bellwether</div>
       <h2>Our shadows<br>came home.</h2>
       <p>${nights[9].story}</p>
-      <div class="end-actions">${action('roundups','Ride the roundups'+icon('next'),'button','',true)}
-      ${side('title','Title screen','moon')}</div>
-      <p class="kicker">Gloam Wrangler &nbsp; · &nbsp; nearbycoder</p>
+      <div class="end-actions">${action('roundups','<span>Ride the</span> roundups'+icon('next'),'button','',true)}
+      ${side('title','Title <span>screen</span>','moon')}</div>
+      <div class="dialogue"><p class="kicker">Gloam Wrangler &nbsp; · &nbsp; nearbycoder</p></div>
     </div>
   </section>`;
 }
 
 export function hud(host) {
   const p=host.engine.p;
-  const a=(verb,symbol,hotkey)=>`<button class="saddle-control" data-action="${verb.toLowerCase()}" aria-label="${verb}">${icon(symbol)}<span>${verb}</span><kbd>${hotkey}</kbd><i></i></button>`;
+  const a=(verb,symbol,hotkey)=>`<button class="saddle-control" data-action="${verb.toLowerCase()}" aria-keyshortcuts="${hotkey}">${icon(symbol)}<span>${verb}</span> <kbd>${hotkey}</kbd><i></i></button>`;
   return `<div class="hud-top">
     <div class="ride-name"><span class="night-id">${p.stage<10?pad(p.stage+1):'R'+(p.ranch.roundups+1)}</span>
-      <div class="night-data"><b>${nights[p.stage].title}</b><div id="health"></div></div>
+      <div class="night-data"><b>${nights[p.stage].title}</b><div id="health" role="img"></div></div>
     </div>
-    <div class="goal"><div><strong id="quota"></strong><span id="led"></span></div><small id="extra"></small></div>
+    <div class="goal" role="status" aria-atomic="true"><div><strong id="quota"></strong><span id="led"></span></div><small id="extra"></small></div>
     <div class="hud-actions">
       <span class="time">${icon('clock')}<span id="clock"></span></span>
-      ${round('mute','Mute sound','volume')}${round('pause','Pause game','pause')}
+      ${round('mute','Mute sound','volume')}${round('map','Trail map (Q)','map')}${round('pause','Pause game','pause')}
     </div>
   </div>
   <div class="hud-bottom">

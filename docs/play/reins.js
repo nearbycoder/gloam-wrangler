@@ -28,7 +28,7 @@ export class Reins {
       host.sound.unlock();this.use(e.pointerType==='touch'?'touch':'mouse');
     },{capture:true});
     addEventListener('gamepadconnected',()=>this.use('pad'));
-    addEventListener('gamepaddisconnected',()=>{this.use('keys');this.release();});
+    addEventListener('gamepaddisconnected',()=>{this.use('keys');this.release(true);host.survey.release();host.pause(true);});
   }
   get playing(){return this.host.mode==='ride' && this.host.engine.p.status===1;}
   use(kind) {
@@ -38,8 +38,8 @@ export class Reins {
     document.body.dataset.input=kind;
     this.host.labels();
   }
-  release() {
-    this.keys.clear();this.route.length=0;this.stick=[0,0];
+  release(keepPath=false) {
+    this.keys.clear();if(!keepPath)this.route.length=0;this.stick=[0,0];
     this.actions=0;this.toggle=false;this.pointer=null;this.last=null;
   }
   start(e) {
@@ -73,6 +73,10 @@ export class Reins {
     if(k==='Escape'||k==='KeyP') {
       if(!e.repeat){e.preventDefault();this.host.back();}
       return;
+    }
+    if(this.host.mode==='map'){this.host.survey.key(e);return;}
+    if(k==='KeyQ'&&(this.playing||this.host.mode==='pause')) {
+      e.preventDefault();if(!e.repeat)this.host.survey.open();return;
     }
     const dirs = {KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
     if(!this.playing) {
@@ -171,7 +175,9 @@ export class Reins {
     this.stick=[x,y];
     if(taps.some(Boolean))this.host.sound.unlock();
     if(taps[9]){this.host.mode==='title'?this.activate():this.host.back();return;}
+    if(this.host.mode==='map'){this.host.survey.pad(x,y,b,taps);return;}
     if(this.playing){
+      if(taps[3]){this.host.survey.open();return;}
       if(taps[2]||taps[4])this.actions|=2;
       if(taps[1]){this.actions|=4;this.route.length=0;}
       if(x||y)this.route.length=0;

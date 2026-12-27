@@ -98,6 +98,8 @@ async function standardPad() {
     await tap(9);
     await visible(page,'#quota');
     await page.waitForTimeout(480);
+    await tap(3);await visible(page,'#chart');await axes(.78,.4);await page.waitForTimeout(226);await axes();
+    await tap(0);await tap(4);await tap(0);await tap(2);await assertScreen(page,'pad-map');await tap(1);
     await tap(2);await tap(1);
     await page.evaluate(async()=>{
       // Steer one full turn with a live stick. The angular velocity here
@@ -141,7 +143,7 @@ async function standardPad() {
 
 async function run(){
   const list=process.argv.slice(2);
-  const tests={pad:standardPad,mouse:()=>pointer(1280,720,false),touch:()=>pointer(390,844,true),landscape:()=>pointer(736,360,true),keyboard,storage,viewports};
+  const tests={pad:standardPad,mouse:()=>pointer(1280,720,false),touch:()=>pointer(390,844,true),landscape:()=>pointer(736,360,true),keyboard,map:mapTest,storage,viewports};
   for(const name of list.length?list:Object.keys(tests))await tests[name]();
   assert.deepEqual(errors,[]);
 }
@@ -222,6 +224,9 @@ async function keyboard() {
   };
   try {
     await tap('Enter');await visible(page,'#quota');
+    await tap('q');await visible(page,'#chart');await page.keyboard.down('Space');
+    await page.keyboard.down('d');await page.waitForTimeout(320);await page.keyboard.up('d');await page.keyboard.up('Space');
+    await tap('Backspace');await tap('r');await tap('Enter');
     await tap('m');await tap('m');
     await tap('p');await choose('options');await choose('toggle','captions');
     await tap('Escape');await tap('Escape');
@@ -268,8 +273,35 @@ async function viewports(){
     }
     await click('start');await page.waitForTimeout(410);
     await assertScreen(page,'screen-'+w+'x'+h+'-ride');
+    await click('map');await page.waitForTimeout(80);
+    await assertScreen(page,'screen-'+w+'x'+h+'-map');await click('mapCancel');
     await click('pause');await assertScreen(page,'screen-'+w+'x'+h+'-pause');
     await page.context().close();
   }
   console.log('Checked layout at eleven CSS viewport sizes');
+}
+
+async function mapTest(){
+  const page=await open(360,780,true);
+  const press=cmd=>page.locator(action(cmd)).first().tap();
+  await press('start');await press('map');
+  const chart=page.locator('#chart'),box=await chart.boundingBox();
+  const mark=(x,y)=>page.touchscreen.tap(box.x+x*box.width/1300,box.y+y*box.height/800);
+  await mark(540,440);await press('mapUndo');
+  await mark(530,440);await press('mapClear');
+  for(let i=0;i<=12;i++){
+    const a=Math.PI+i*Math.PI/6;
+    await mark(466+164*Math.cos(a),400+164*Math.sin(a));
+  }
+  await mark(151,400);
+  await assertScreen(page,'map-route');
+  await press('mapRide');
+  await page.waitForTimeout(1475);
+  await press('pause');
+  await page.reload();await visible(page,action('start'));await press('start');
+  await page.waitForTimeout(420);await snap(page,'map-resumed');
+  await visible(page,'.camp-page',9100);
+  assert.match(await page.locator('.tally').textContent(),/2 home/);
+  await page.context().close();
+  console.log('PASS map planning on a phone, undo, clear and accepted route across reload');
 }

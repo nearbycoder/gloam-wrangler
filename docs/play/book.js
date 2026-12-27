@@ -17,7 +17,7 @@ export const nights = [
   },
   {
     title: 'Hare Creek', prefix: 'Two long ears',
-    task: 'Jackwinds bolt at hoofbeats. Whistle close by to settle them, then take a wide turn.',
+    task: 'Whistle to settle two Jackwinds before you turn. The shallows refill June’s stamina.',
     hint: 'Whistle near the long ears. A calm hare waits for your loop.',
     story: 'The rabbits came at the sound of a supper whistle. Each sat under a different kitchen chair. Rue left the doors open.',
     voice:'whistle'
@@ -68,7 +68,7 @@ export const nights = [
     title: 'The False Sun', prefix: 'The last round',
     task: 'Circle the burning eye three times as it moves. Spur through each fire ring or shelter in lamplight. Whistle to hold back a pulse.',
     hint: 'Loop the sun three times. Gallop through the pulse.',
-    story: 'At dawn, Pearl slipped her hand into her father’s. Two shadows stretched across the floor. Outside, children hopped in the dust, just to see who would hop with them.',
+    story: 'At dawn, Pearl slipped her hand into her father’s. Two shadows stretched across the grass. Children hopped in the dust, just to see who would hop with them.',
     voice:'sun', after:'down'
   },
   {

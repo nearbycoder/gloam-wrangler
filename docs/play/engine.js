@@ -83,6 +83,8 @@ export class Engine {
   }
   quote(slot) { return this.api.gloam_quote(this.ptr, slot); }
   reach(slot) { return this.api.gloam_reach(this.ptr, slot); }
+  ford(x) { return this.api.gloam_ford(this.p.stage,x); }
+  get inWater() { return Boolean(this.api.gloam_splash(this.ptr)); }
   tick(x = 0, y = 0, buttons = 0) {
     this.api.gloam_step(this.ptr, x, y, buttons);
     this.refresh();

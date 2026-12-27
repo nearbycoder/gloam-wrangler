@@ -7,7 +7,8 @@ export class Mixer {
     this.prefs=prefs;
     this.loaded={};this.loading={};
     this.ready=false;this.zone='';this.lastStep=-1;
-    this.nextCall=0;this.lastChime=-4;this.stepId=0;
+    this.nextCall=0;this.lastChime=-4;
+    this.offsets={};this.revision=0;
   }
   unlock() {
     if (!this.ctx) {
@@ -33,7 +34,8 @@ export class Mixer {
     if(!this.ctx)return;
     const p=this.prefs,t=this.ctx.currentTime;
     this.main.gain.setTargetAtTime(p.mute?0:p.volume/100,t,.035);
-    this.music.gain.setTargetAtTime(.61*p.music/100,t,.05);
+    this.music.gain.cancelScheduledValues(t);
+    this.music.gain.setTargetAtTime((this.talking?.27:.61)*p.music/100,t,.05);
     this.fx.gain.setTargetAtTime(p.effects/100,t,.05);
     this.speech.gain.setTargetAtTime(p.speech/100,t,.05);
   }
@@ -67,10 +69,13 @@ export class Mixer {
     return src;
   }
   silenceVoice() {
-    if(this.talking) {this.talking.stop();this.talking=null;}
+    if(this.talking) {
+      this.talking.stop();this.talking=null;
+      this.music.gain.setTargetAtTime(.61*this.prefs.music/100,this.ctx.currentTime,.18);
+    }
     this.pendingVoice=null;
   }
-  async speak(key) {
+  async speak(key,offset=0) {
     this.silenceVoice();
     if(!this.ready||this.prefs.mute||!sounds[key])return;
     const pending=this.pendingVoice={key,when:performance.now()};
@@ -79,26 +84,46 @@ export class Mixer {
     const [,start,len]=sounds[key];
     const {src}=this.node(bank,this.speech,.96,1,0);
     this.talking=src;
-    src.start(this.ctx.currentTime,start,len);
+    src.onended=()=>{
+      if(this.talking!==src)return;
+      this.talking=null;
+      this.music.gain.setTargetAtTime(.61*this.prefs.music/100,this.ctx.currentTime,.3);
+    };
+    src.start(this.ctx.currentTime,start+offset,len-offset);
     const gain=this.music.gain, now=this.ctx.currentTime;
     gain.cancelScheduledValues(now);gain.setTargetAtTime(.27*this.prefs.music/100,now,.048);
-    gain.setTargetAtTime(.61*this.prefs.music/100,now+len,.3);
+  }
+  async weather(wet) {
+    this.raining=wet;
+    if(!this.ready)return;
+    if(wet&&!this.rain){
+      const buffer=await this.load('sprinkle');
+      if(!buffer||!this.raining||this.rain)return;
+      this.rain=this.node(buffer,this.fx,0,1,0);
+      this.rain.src.loop=true;this.rain.src.start();
+    }
+    if(this.rain)this.rain.g.gain.setTargetAtTime(wet?.47:0,this.ctx.currentTime,.42);
   }
   async scene(next) {
     if(!this.ready||this.zone===next)return;
+    const prior=this.zone, id=++this.revision;
     this.zone=next;
     if(this.playing) {
       const {g,src}=this.playing,now=this.ctx.currentTime;
+      this.offsets[prior]=(now-this.playing.began)%src.buffer.duration;
       g.gain.cancelScheduledValues(now);g.gain.setTargetAtTime(.001,now,.24);
       src.stop(now+1.45);this.playing=null;
     }
     if(!next){this.silenceVoice();return;}
     const music=await this.load(next);
-    if(this.zone!==next||!music)return;
+    if(this.revision!==id||!music)return;
     const now=this.ctx.currentTime;
     const loop=this.node(music,this.music,0,1,0);
     loop.src.loop=true;
-    loop.src.start();loop.g.gain.linearRampToValueAtTime(1,now+1.25);
+    // Continue the same journey across short rides and visits to camp.
+    const offset=this.offsets[next]||0;
+    loop.began=now-offset;
+    loop.src.start(now,offset);loop.g.gain.linearRampToValueAtTime(1,now+1.25);
     this.playing=loop;
     if(!this.breeze) {
       const wind=await this.load('wind');
@@ -107,14 +132,15 @@ export class Mixer {
       this.breeze.src.loop=true;this.breeze.src.start();
     }
   }
-  steps(p) {
+  steps(p,wet) {
     if(!this.ready||p.speed<32)return;
     const stride=Math.floor(p.player.stride/116*4);
     if(stride!==this.lastStep) {
       this.lastStep=stride;
       const j=stride%4;
       const beat=[.64,.46,.51,.38][j];
-      this.cue('hoof'+j,beat*(.64+.37*p.player.effort),.91+.062*j,(j%2-.5)*.35);
+      this.cue('hoof'+j,beat*((wet?.43:.64)+.37*p.player.effort),.91+.062*j,(j%2-.5)*.35);
+      if(wet)this.cue('wet'+j,.56+.13*p.player.effort,1+.047*j,(j%2-.5)*.5);
       if(stride%11===5)this.cue('buckle',.13,1.16);
     }
   }

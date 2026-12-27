@@ -19,8 +19,12 @@ test('the first loop lights a real pasture and pays for a hand',()=>{
   ride(g,141,420);
   assert.equal(p.status,2);
   assert.equal(p.delivered,2);
-  assert.ok(p.ranch.bank>=g.quote(0));
+  assert.equal(p.stars,3);
+  assert.equal(p.ranch.bank,13);
+  assert.equal(p.ranch.bank,g.quote(0)+g.quote(1));
   assert.ok(g.order(2,0));
+  assert.ok(g.order(2,1));
+  assert.equal(p.ranch.bank,0);
   assert.equal(p.ranch.kit[0],1);
   assert.ok(g.order(0));
   assert.equal(p.stage,1);

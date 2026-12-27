@@ -16,15 +16,24 @@ Open [the game on localhost](http://127.0.0.1:41853/gloam-wrangler/play/). The s
 
 Ride with WASD, arrows or the left stick. Alternatively draw a path with the mouse or a finger. Cross your own turquoise trail to capture everything inside. Lead the collared shadows into the amber pasture.
 
+The trail map stops time so you can draw a longer route across the whole range. Set turns with taps or a stroke, then choose **Ride path**. The herd goes back to moving as soon as you ride. Steer manually at any time to take over.
+
 | Action | Keyboard | Pointer | Gamepad |
 | --- | --- | --- | --- |
 | Gallop | Space or Shift | Spur | A or right trigger |
 | Whistle | E | Whistle or right click | X or left bumper |
 | Cut the line | R | Cut | B |
+| Open map | Q | Map | Y |
+| Map cursor | Arrows or WASD | Tap or draw | Left stick or D-pad |
+| Add turn or draw | Tap or hold Space | Tap or drag | Tap or hold A |
+| Undo last stroke | Backspace | Undo | LB |
+| Clear route | R | Clear | X |
+| Ride route | Enter or Q | Ride path | Y |
+| Cancel map | Escape | Back | B |
 | Pause | Escape or P | Pause | Menu |
 | Menus | Arrows, Enter, Escape | Tap or click | D-pad, A, B |
 
-The Easy trail setting relaxes the clock and widens the catch. Your current ride, ranch and settings live on this device under `nearbycoder.gloam-wrangler.v1`. Blocked storage allows play until the tab closes.
+The Easy trail setting removes the time limit, adds two flames, slows the herd and widens the catch. Your current ride, accepted route, ranch and settings live on this device under `nearbycoder.gloam-wrangler.v1`. Blocked storage allows play until the tab closes.
 
 ## Build and test
 
