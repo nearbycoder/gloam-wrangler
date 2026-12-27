@@ -543,3 +543,17 @@ body:not([data-mode=ride]) #toast{top:var(--top);bottom:auto}
  .map-actions .button{min-width:104px;font-size:.88rem;padding:.64em .8em}
  .map-actions .small-link{font-size:.78rem;padding-inline:0}
 }
+
+/* Retain the current quota while plotting, including one-handed layouts. */
+@media(max-aspect-ratio:7/6),(max-width:710px) and (min-height:591px){
+  .map-info b{display:block;margin:0 0 7px;font-size:.965rem}
+}
+@media(max-aspect-ratio:7/6) and (min-height:698px){
+  .map-info h3{display:block;margin:5px 0 6px}
+}
+@media(max-height:590px) and (orientation:landscape) and (min-aspect-ratio:7/6){
+  .map-info b{display:block;margin:0 0 6px;font-size:.93rem}
+}
+@media(max-height:400px) and (orientation:landscape){
+  .map-info .caution{display:none}
+}

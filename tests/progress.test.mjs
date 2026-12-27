@@ -48,6 +48,23 @@ test('an actual fence shelters a rider beyond a post’s circular pool',()=>{
   assert.equal(JSON.stringify(p.ranch.lamps[0].fence),old);
 });
 
+test('turning off Easy trail immediately retracts surplus rope from the oldest end',()=>{
+  const g=fresh(),p=g.p;
+  g.order(3,1);g.order(0);
+  for(const [x,y] of [[289,111],[1148,111],[1148,668]])ride(g,x,y);
+  for(let n=0;n<30;n++)g.tick();
+  const old=p.rope.slice(0,p.knots).map(q=>[q.x,q.y]);
+  const previous=p.length;
+  assert.ok(g.order(3,0));
+  assert.ok(previous>p.spool);
+  assert.ok(p.length>p.spool-10&&p.length<=p.spool);
+  assert.ok(p.knots>1&&p.knots<old.length);
+  assert.deepEqual(p.rope.slice(0,p.knots).map(q=>[q.x,q.y]),old.slice(-p.knots));
+  assert.equal(p.corners,0);
+  assert.equal(p.following,0);
+  checkState(g);
+});
+
 test('assistance preserves wounds and cannot heal the normal lamp by toggling',()=>{
   const g=fresh(),p=g.p;
   g.order(0);
@@ -91,6 +108,26 @@ test('a meadow harvests unattended, while a relay passes a collared shadow',()=>
     assert.equal(p.pastured,p.delivered);
     checkState(g);
   }
+});
+
+test('journal replays still pay without skipping an unseen roundup',()=>{
+  const {game:g}=campaign(false,11),r=g.p.ranch;
+  assert.equal(g.quote(5),11);
+  const bank=r.bank;
+  assert.ok(g.order(4,10));
+  assert.ok(drive(g));
+  assert.ok(r.bank>bank);
+  assert.equal(r.records[10].rides,2);
+  assert.equal(r.roundups,2);
+  const resumed=fresh();
+  assert.ok(resumed.restore(g.snapshot()));
+  for(let i=11;i<14;i++){
+    assert.equal(resumed.quote(5),i);
+    assert.ok(resumed.order(0));
+    assert.equal(resumed.p.stage,i);
+    assert.ok(drive(resumed));
+  }
+  assert.ok(resumed.p.ranch.records.every(row=>row.rides>0));
 });
 
 test('long roundup rotation, roster jobs, full training and replay stay consistent',()=>{

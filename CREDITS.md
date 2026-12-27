@@ -22,7 +22,7 @@ OpenAI Sound generated the original score, ambience, effects and performances. [
 
 - **Switchgrass** carries the open range. **Afterglow** takes over under the false sun. **Embers** plays in camp and at homecoming. The loop points overlap and crossfade. Wind and rain sit on separate ambience tracks.
 - Hoofbeats follow distance along June’s stride. The ford adds wet impacts, and the whistle, lariat, herd calls and camp chimes respond to play. The [cue sheet](docs/play/sounds.js) gives each clip’s offset and duration in the two MP3 sound banks.
-- Amos’s 15 lines have [matching captions](docs/play/book.js). Web Audio lowers the music under dialogue. The separate [Amos excerpt](docs/media/amos.mp3) contains “Ride a circle. Cross your own trail.”
+- Amos’s 15 lines have [matching captions](docs/play/book.js). Web Audio lowers the music under dialogue. Browsers without Web Audio use the [native media player](docs/play/media.js) and the same cue sheet, with effects centered in the mix. The separate [Amos excerpt](docs/media/amos.mp3) contains “Ride a circle. Cross your own trail.”
 - Source recordings were edited at 48 kHz, with silences trimmed, fades, filtering and gain adjustments, then encoded for the game at 44.1 kHz. Only the final assets are distributed.
 
 ## Trailer

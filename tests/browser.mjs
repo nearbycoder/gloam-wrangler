@@ -122,7 +122,9 @@ async function standardPad() {
     await select('select',5);
     await select('assign',16);
     await assertScreen(page,'pad-job');
-    assert.ok(await page.locator(action('assign',16)).evaluate(b=>b.classList.contains('chosen')));
+    assert.equal(await page.locator(action('select',5)).getAttribute('aria-pressed'),'true');
+    assert.equal(await page.locator(action('assign',16)).getAttribute('aria-pressed'),'true');
+    assert.equal(await page.locator(action('assign',15)).getAttribute('aria-pressed'),'false');
     await select('tab',3);
     await select('item',0);
     await assertScreen(page,'pad-lost');
@@ -143,7 +145,7 @@ async function standardPad() {
 
 async function run(){
   const list=process.argv.slice(2);
-  const tests={pad:standardPad,mouse:()=>pointer(1280,720,false),touch:()=>pointer(390,844,true),landscape:()=>pointer(736,360,true),keyboard,map:mapTest,storage,viewports};
+  const tests={pad:standardPad,mouse:()=>pointer(1280,720,false),touch:()=>pointer(390,844,true),landscape:()=>pointer(736,360,true),keyboard,map:mapTest,storage,audio:elementAudio,viewports};
   for(const name of list.length?list:Object.keys(tests))await tests[name]();
   assert.deepEqual(errors,[]);
 }
@@ -247,11 +249,13 @@ async function keyboard() {
 }
 
 async function storage() {
-  for(const deny of [true,false]){
+  for(const scenario of ['denied','broken','null']){
+    const deny=scenario==='denied';
     const page=await open(800,600,false,deny?()=>{
       Object.defineProperty(window,'localStorage',{get(){throw new DOMException('Test storage denied','SecurityError');}});
       Object.defineProperty(navigator,'getGamepads',{value(){throw new DOMException('Test disabled gamepads','SecurityError');}});
-    }:()=>localStorage.setItem('nearbycoder.gloam-wrangler.v1','broken'));
+    }:scenario==='null'?()=>localStorage.setItem('nearbycoder.gloam-wrangler.v1','null')
+      :()=>localStorage.setItem('nearbycoder.gloam-wrangler.v1','broken'));
     assert.match(await page.locator('.save-label').textContent(),deny?/storage blocked/:/Unreadable save/);
     await page.keyboard.press('Enter');await visible(page,'#quota');
     await page.keyboard.press('e');await page.keyboard.press('Escape');
@@ -260,6 +264,40 @@ async function storage() {
     await page.context().close();
   }
   console.log('PASS blocked storage and denied controller API, corrupt save recovery');
+}
+
+// Keep the browser's real media decoder and clocks, but simulate a browser
+// without Web Audio. Record which HTML media elements actually start playing.
+async function elementAudio(){
+  const page=await open(800,600,false,()=>{
+    for(const name of ['AudioContext','webkitAudioContext']){
+      Object.defineProperty(window,name,{value:undefined});
+    }
+    const original=HTMLMediaElement.prototype.play;
+    window.heard=new Map();
+    HTMLMediaElement.prototype.play=function(){
+      const file=this.src.split('/').at(-1);
+      this.addEventListener('playing',()=>window.heard.set(file,this),{once:true});
+      return original.call(this);
+    };
+  });
+  try{
+    await page.locator(action('start')).click();
+    await page.waitForFunction(()=>['voice','foley','switchgrass','wind'].every(id=>heard.has(id+'.mp3')),null,{timeout:6000});
+    await page.keyboard.press('m');
+    assert.ok(await page.evaluate(()=>[...heard.values()].every(el=>el.muted)));
+    await page.keyboard.press('m');
+    await page.waitForFunction(()=>heard.get('voice.mp3').paused,null,{timeout:5200});
+    const end=await page.evaluate(()=>heard.get('voice.mp3').currentTime);
+    assert.ok(end>=3.6&&end<3.79,'First Amos clip ends in its own cue at '+end);
+    assert.equal(await page.evaluate(()=>heard.get('switchgrass.mp3').muted),false);
+    await page.evaluate(()=>dispatchEvent(new Event('blur')));
+    await visible(page,'.pause-page');
+    assert.ok(await page.evaluate(()=>[...heard.values()].every(el=>el.paused)));
+    await page.locator(action('resume')).click();
+    await page.waitForFunction(()=>!heard.get('switchgrass.mp3').paused);
+    console.log('PASS HTML media fallback, first spoken cue boundary, mute, blur and resume');
+  }finally{await page.context().close();}
 }
 
 async function viewports(){

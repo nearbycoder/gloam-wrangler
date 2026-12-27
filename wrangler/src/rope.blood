@@ -112,6 +112,20 @@ priv fn sealLoop(mut p: Prairie, start: u64, area: f64) {
     cut(mut p)
 }
 
+// Retire only the oldest joints, also when the rider changes spool in camp
+// or pauses to turn off Easy trail without moving another step.
+priv fn trimLine(mut p: Prairie) {
+    let first: u64 = 0
+    while p.length > p.spool && first + 2 < p.knots {
+        p.length -= dist(p.rope[first], p.rope[first + 1])
+        first += 1
+    }
+    if first > 0 {
+        p.knots -= first
+        for i in 0..p.knots { p.rope[i] = p.rope[i + first] }
+    }
+}
+
 // Start at the newest end. Summing triangle cross products relative to the
 // rider gives the signed doubled area for each possible closure in O(n).
 priv fn layLine(mut p: Prairie) {
@@ -124,15 +138,7 @@ priv fn layLine(mut p: Prairie) {
     p.length += span
     p.rope[p.knots] = here
     p.knots += 1
-    let first: u64 = 0
-    while p.length > p.spool && first + 2 < p.knots {
-        p.length -= dist(p.rope[first], p.rope[first + 1])
-        first += 1
-    }
-    if first > 0 {
-        p.knots -= first
-        for i in 0..p.knots { p.rope[i] = p.rope[i + first] }
-    }
+    trimLine(mut p)
     if p.length < 135.0 || p.knots < 12 { return }
     let j = p.knots - 2
     let area = 0.0

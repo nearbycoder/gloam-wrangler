@@ -15,7 +15,7 @@ const copy=p=>({x:p.x,y:p.y});
 const chartButton=(id,name,sym,style='small-link')=>`<button class="${style}" data-action="${id}">${icon(sym)} ${name}</button>`;
 export function mapPage(host){
   const p=host.engine.p, night=nights[p.stage];
-  const goal=p.stage===9?'Loop the false sun':p.delivered+' / '+p.contract.target+' home';
+  const goal=p.stage===9?p.strikes+' / 3 seals · Loop the false sun':p.delivered+' / '+p.contract.target+' home';
   return `<section class="dialog survey">
     <div class="map-frame">
       <canvas id="chart" data-first tabindex="0" aria-label="Trail map of ${night.title}. Plot a route with the arrow keys and Space, or draw on the map. Enter to ride."></canvas>
@@ -24,7 +24,7 @@ export function mapPage(host){
       <header><div class="heading"><div class="kicker">Time stopped</div><h2>Trail map</h2></div>${chartButton('mapCancel','Back','back')}</header>
       <div class="map-info">
         <h3>${night.title}</h3>
-        <b>${goal} ${extraGoal(p)}</b>
+        <b>${[goal,extraGoal(p)].filter(Boolean).join(' · ')}</b>
         <p id="map-help">${hints[host.controls.kind]}</p>
         <p class="caution">June follows your line. The herd and rifts move again as you ride.</p>
         <div class="map-key"><span><i></i>Pasture</span><span><i></i>Rift</span><span><i></i>Unlit post</span></div>

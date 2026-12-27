@@ -31,6 +31,6 @@ createServer((req,res)=>{
     }
     headers['Content-Length']=end-start+1;
     res.writeHead(code,headers);
-    if(req.method==='HEAD')res.end();else createReadStream(file,{start,end}).pipe(res);
+    if(req.method==='HEAD'||!stat.size)res.end();else createReadStream(file,{start,end}).pipe(res);
   }catch{res.writeHead(404);res.end('Missing file');}
 }).listen(ports,'127.0.0.1',()=>console.log('Gloam Wrangler at http://127.0.0.1:'+ports+'/gloam-wrangler/'));

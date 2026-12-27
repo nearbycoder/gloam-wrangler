@@ -1,4 +1,5 @@
 import { icon } from './icons.js';
+import { Segment } from './play/media.js';
 import { lesson } from './lesson.js';
 import { sounds } from './play/sounds.js';
 import { chart, horizon, portrait } from './illustrations.js';
@@ -61,10 +62,15 @@ function show(dialog){
   dialog.scrollTop=0;
   animate();
 }
+let firstShowing=true;
 one('.watch').onclick=e=>{
   if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
   e.preventDefault();
   show(cinema);
+  if(firstShowing&&video.textTracks.length){
+    video.textTracks[0].mode='showing';
+    firstShowing=false;
+  }
   if(video.ended)video.currentTime=0;
   video.play().catch(()=>{}); // Native controls remain available if autoplay is blocked.
 };
@@ -191,23 +197,30 @@ const buttons=all('.listen'),heard=one('#heard');
 const bank=['low','chirp','horn','bark'];
 const calls=['A low, ghostly bellow','A high chirp','A long horn call','A distant bark'];
 const found=new Set();
-let context,buffer,source,request=0;
+let context,buffer,source,samplePlayer,request=0;
 function silence(){
   amos.pause();request++;
-  source?.stop();
+  source?.stop();samplePlayer?.stop();
   source=null;
   for(const button of buttons)button.classList.remove('playing');
 }
 async function hear(i){
   silence();
   const ticket=request;
+  const [,offset,length]=sounds[bank[i]];
+  if(!window.AudioContext&&!window.webkitAudioContext){
+    samplePlayer??=new Segment('foley');
+    samplePlayer.start(offset,length,.78,1,()=>buttons[i].classList.remove('playing'));
+    buttons[i].classList.add('playing');
+    heard.textContent=calls[i]+'.';
+    return;
+  }
   try{
     context??=new (window.AudioContext || window.webkitAudioContext)();
     await context.resume();
     buffer??=fetch('media/audio/foley.mp3').then(r=>r.arrayBuffer()).then(data=>context.decodeAudioData(data));
     const sample=await buffer;
     if(request!==ticket)return;
-    const [,offset,length]=sounds[bank[i]];
     const gain=context.createGain();gain.gain.value=.78;
     source=context.createBufferSource();source.buffer=sample;
     source.connect(gain).connect(context.destination);

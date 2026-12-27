@@ -1,6 +1,6 @@
 import {sounds} from './sounds.js';
 
-const path = id => new URL('../media/audio/'+id+'.mp3',import.meta.url);
+import {Segment,level,soundFile as path} from './media.js';
 const clamp = (v,min,max) => Math.min(max,Math.max(min,v));
 export class Mixer {
   constructor(prefs) {
@@ -144,9 +144,10 @@ export class Mixer {
       if(stride%11===5)this.cue('buckle',.13,1.16);
     }
   }
+  get now(){return this.ctx.currentTime;}
   event(tag,n,pan=0) {
     if(!this.ready)return;
-    const t=this.ctx.currentTime;
+    const t=this.now;
     if (tag===1 && t>this.nextCall) {
       this.cue(['low','chirp','horn','bark'][n],.53,1,pan);
       this.nextCall=t+.7;
@@ -169,4 +170,89 @@ export class Mixer {
   suspend() {
     if(this.ctx?.state==='running')this.ctx.suspend().catch(()=>{});
   }
+}
+
+
+// The element path shares every game event and all user volume controls.
+// It has no spatial panner, so one-shot sounds play in the centre.
+class ElementMixer extends Mixer {
+  get now(){return performance.now()/1000;}
+  unlock(){
+    if(!this.ready){
+      this.voice=new Segment('voice');
+      this.effects=Array.from({length:5},()=>new Segment('foley'));
+      this.cursor=0;
+      this.ready=true;
+    }
+    if(this.asleep){
+      this.asleep=false;
+      this.scene(this.zone);
+      this.weather(this.raining);
+    }
+  }
+  amount(bus){
+    return this.prefs.mute?0:this.prefs.volume*this.prefs[bus]/10000;
+  }
+  apply(){
+    if(!this.ready)return;
+    const fx=this.amount('effects');
+    for(const [id,el] of Object.entries(this.loaded)){
+      const gain=id==='wind'?.19*fx:id==='sprinkle'?.47*fx:(this.talking?.27:.61)*this.amount('music');
+      level(el,gain);
+    }
+    level(this.voice.el,this.amount('speech')*.96);
+    for(const cue of this.effects)level(cue.el,(cue.gain||0)*fx);
+  }
+  cue(name,gain=.72,rate=1){
+    if(!this.ready||this.asleep||this.prefs.mute||!sounds[name])return;
+    const [,offset,length]=sounds[name];
+    const cue=this.effects[this.cursor++%this.effects.length];
+    cue.gain=gain;
+    cue.start(offset,length,gain*this.amount('effects'),rate);
+    return cue;
+  }
+  silenceVoice(){
+    this.voice?.stop();
+    this.talking=false;
+    this.apply();
+  }
+  speak(key,skip=0){
+    this.silenceVoice();
+    if(!this.ready||this.asleep||this.prefs.mute||!sounds[key])return;
+    const [,offset,length]=sounds[key];
+    this.talking=true;
+    this.apply();
+    this.voice.start(offset+skip,length-skip,.96*this.amount('speech'),1,()=>{
+      this.talking=false;this.apply();
+    });
+  }
+  loop(id,on){
+    if(!on||this.asleep){this.loaded[id]?.pause();return;}
+    const tape=this.loaded[id]??=new Audio(path(id));
+    tape.loop=true;
+    this.apply();
+    if(tape.paused)tape.play().catch(()=>{});
+  }
+  weather(wet){
+    this.raining=wet;
+    if(this.ready)this.loop('sprinkle',wet);
+  }
+  scene(next){
+    if(!this.ready)return;
+    if(this.zone&&this.zone!==next)this.loop(this.zone,false);
+    this.zone=next;
+    if(next)this.loop(next,true);
+    this.loop('wind',Boolean(next));
+  }
+  suspend(){
+    if(!this.ready)return;
+    this.asleep=true;
+    this.silenceVoice();
+    this.effects.forEach(clip=>clip.stop());
+    Object.values(this.loaded).forEach(el=>el.pause());
+  }
+}
+
+export function makeMixer(prefs){
+  return window.AudioContext||window.webkitAudioContext?new Mixer(prefs):new ElementMixer(prefs);
 }

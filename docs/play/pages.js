@@ -7,6 +7,7 @@ const weather = ['', 'Crosswind carries loose shadows.', 'Rain helps lanterns he
 
 export const key = txt => `<kbd class="key">${txt}</kbd>`;
 const action = (id,txt,cls='',value='',first=false) => `<button class="${cls}" data-action="${id}" data-value="${value}" ${first?'data-first':''}>${txt}</button>`;
+const tag = (id,txt,value,chosen) => `<button class="tag ${chosen?'chosen':''}" data-action="${id}" data-value="${value}" aria-pressed="${chosen}">${txt}</button>`;
 const side = (id,txt,sym) => action(id,icon(sym)+txt,'small-link');
 export const round = (id,txt,sym) => `<button type="button" class="icon-btn" data-action="${id}" aria-label="${txt}" title="${txt}">${icon(sym)}</button>`;
 const credit = `<a class="small-link" href="${coffee}" target="_blank" rel="noopener noreferrer">${icon('coffee')}Buy me a coffee</a>`;
@@ -149,9 +150,9 @@ function assignments(host) {
   const level=lamp?r.lamps[n].rank:r.veteran[n-5];
   const price=engine.quote(6+n);
   return `<p class="panel-intro">Choose a post or rider. Change roles freely between rides. Training stays with them.</p>
-   <div class="roster">${roster.map((s,i)=>active[i]?action('select',icon(i<5?'post':'hat')+s,'tag '+(n===i?'chosen':''),i):'').join('')}</div>
+   <div class="roster">${roster.map((s,i)=>active[i]?tag('select',icon(i<5?'post':'hat')+s,i,n===i):'').join('')}</div>
    <div class="role-info"><b>${roster[n]} · ${lamp?'beacon':'rider'} <span class="rank" role="img" aria-label="Rank ${level} of 4">${'◆'.repeat(level)}${'◇'.repeat(4-level)}</span></b>
-   <div class="roles">${choices.map(([name],i)=>action('assign',(i===index?icon('check'):'')+name,'tag '+(index===i?'chosen':''),n*3+i)).join('')}</div>
+   <div class="roles">${choices.map(([name],i)=>tag('assign',(i===index?icon('check'):'')+name,n*3+i,index===i)).join('')}</div>
    <p>${choices[index][1]}</p>
    <div class="train">${price?`<button class="button gold" data-action="train" data-value="${n}" aria-disabled="${r.bank<price}">Train ${icon('post')}${price}</button>`:'<b>Fully trained</b>'}
    <span>${lamp?'Every rank adds flowers, more lamplight over time and a wider pool.':'Every rank improves the current job and carries over if you switch.'}</span></div></div>`;

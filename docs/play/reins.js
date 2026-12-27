@@ -22,6 +22,25 @@ export class Reins {
     this.field.addEventListener('pointerup',e=>this.end(e));
     this.field.addEventListener('pointercancel',e=>this.end(e));
     this.field.addEventListener('contextmenu',e=>e.preventDefault());
+    // A fast stroke can suppress the browser's next synthesized click.
+    // Keep a tap on the riding or plotting controls responsive after drawing.
+    // Scrolling camp panels and native form controls retain browser behavior.
+    let tap=null;
+    const game=document.getElementById('game');
+    game.addEventListener('touchstart',e=>{
+      const b=e.target.closest('#hud button, .survey button');
+      const point=e.changedTouches[0];
+      tap=b&&e.touches.length===1?{b,x:point.clientX,y:point.clientY}:null;
+    },{passive:true});
+    game.addEventListener('touchend',e=>{
+      const active=tap;tap=null;
+      if(!active||!e.cancelable||!active.b.isConnected)return;
+      const point=e.changedTouches[0];
+      if(hypot(point.clientX-active.x,point.clientY-active.y)>12)return;
+      e.preventDefault();
+      active.b.click();
+    },{passive:false});
+    game.addEventListener('touchcancel',()=>{tap=null;});
     addEventListener('keydown',e=>this.key(e));
     addEventListener('keyup',e=>this.keys.delete(e.code));
     addEventListener('pointerdown',e=>{

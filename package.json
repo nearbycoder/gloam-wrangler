@@ -10,6 +10,8 @@
     "test:browser": "node tests/browser.mjs && node tests/late-game.mjs",
     "test:a11y": "node tests/accessibility.mjs",
     "test:site": "node tests/site.mjs",
+    "test:release": "node tests/release.mjs",
+    "test:journey": "node tests/touch-journey.mjs",
     "dev": "node tools/serve.mjs",
     "build": "bash tools/build.sh"
   },

@@ -13,6 +13,7 @@ priv fn adjust(mut p: Prairie) {
     let aid = p.assist.to_f64()
     let antlers = if p.lastGift == 3 { 154.0 + 24.0 * p.favor.to_f64() } else { 0.0 }
     p.spool = 1450.0 + 184.0 * braid + 210.0 * aid + antlers
+    trimLine(mut p)
     let practice = if p.stage == 0 { 9.0 } else { 0.0 }
     p.clasp = 28.0 + practice + 5.0 * braid + 19.0 * aid + p.favor.to_f64()
 }
@@ -43,7 +44,13 @@ priv fn beginRide(mut p: Prairie, n: u64) {
 }
 
 priv fn nextChapter(r: Ranch) -> u64 {
-    if r.frontier < 10 { r.frontier } else { 10 + r.roundups % 4 }
+    if r.frontier < 10 { return r.frontier }
+    // A Journal replay earns a fresh herd and counts as a complete roundup,
+    // but must never push an unseen contract to the end of the rotation.
+    for i in 10..14 {
+        if r.records[i].rides == 0 { return i }
+    }
+    10 + r.roundups % 4
 }
 
 priv fn success(p: Prairie) -> bool {

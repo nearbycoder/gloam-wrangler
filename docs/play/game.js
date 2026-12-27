@@ -1,7 +1,7 @@
 import {Engine,saveKey} from './engine.js';
 import {Range} from './range.js';
 import {Reins} from './reins.js';
-import {Mixer} from './audio.js';
+import {makeMixer} from './audio.js';
 import {drawShade} from './shades.js';
 import {nights,timeText,extraGoal,voices} from './book.js';
 import {sounds} from './sounds.js';
@@ -25,7 +25,7 @@ class Trail {
     this.opts={...defaults};this.canSave=true;this.badSave=false;
     this.load();
     this.shelf=engine.p.stage;
-    this.sound=new Mixer(this.opts);
+    this.sound=makeMixer(this.opts);
     this.range=new Range(engine,this.opts);
     this.survey=new Survey(this);
     this.controls=new Reins(this);
@@ -44,7 +44,7 @@ class Trail {
       const data=localStorage.getItem(saveKey);
       if(data) {
         const saved=JSON.parse(data);
-        if(!this.engine.restore(saved.run)) {this.badSave=true;return;}
+        if(!saved||!this.engine.restore(saved.run)) {this.badSave=true;return;}
         if(this.engine.p.status===1 && Array.isArray(saved.route)) {
           this.savedRoute=saved.route.slice(0,360).filter(q=>Number.isFinite(q?.x)&&Number.isFinite(q?.y)&&q.x>=54&&q.x<=1246&&q.y>=54&&q.y<=746);
         }

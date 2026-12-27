@@ -50,7 +50,7 @@ The trail map stops time so you can draw a longer route across the whole range. 
 
 Start with **Saddle up**. Pause to restart a night, review the field notes or save and leave. Settings include separate sound levels, speech captions, reduced motion, lighter graphics and riding hints.
 
-The Easy trail setting removes the time limit, adds two flames, slows the herd and widens the catch. Your current ride, accepted route, ranch and settings live on this device under `nearbycoder.gloam-wrangler.v1`. Blocked storage allows play until the tab closes.
+The Easy trail setting removes the time limit, adds two flames, slows the herd and widens the catch. Your current ride, accepted route, ranch and settings live on this device under `nearbycoder.gloam-wrangler.v1`. Blocked storage allows play until the tab closes. Some browsers require a click, tap or keypress to enable sound when using a controller.
 
 ## Build and test
 
@@ -73,15 +73,18 @@ The release toolchain runs under WSL on Ubuntu 26.04.1 LTS for x86-64.
 
 Check `clang --version` and `wasm-ld --version` in the build shell. Other LLVM editions may change the binary size. The build uses `blood build wrangler --emit cdylib --target wasm32-unknown-unknown --release -o ../docs/play/game.wasm` from inside the package.
 
+To compare the served files against the current checkout, run `npm run test:release` with the local server running. To check a deployed copy from a POSIX shell, use `GLOAM_SITE=https://nearbycoder.github.io/gloam-wrangler/ npm run test:release`. This check uses only Node.
+
 For browser tests, install the locked development dependencies with `npm ci`. Start `npm run dev`, then run the following in a second terminal.
 
 ```sh
 npm run test:browser
 npm run test:a11y
 npm run test:site
+npm run test:journey
 ```
 
-These tests use an installed Chrome and write screenshots to `test-results/`. Set `CHROME_CHANNEL` for another installed Chromium channel or `GLOAM_SITE` for a different base URL ending in a slash. See [release verification](QA.md) for coverage, timings and limitations.
+These tests use an installed Chrome and write screenshots to `test-results/`. The journey takes about four to five minutes. It uses the touch controls to ride through homecoming and all four roundups, including a mid-ride reload. Set `CHROME_CHANNEL` for another installed Chromium channel or `GLOAM_SITE` for a different base URL ending in a slash. See [release verification](QA.md) for coverage, timings and limitations.
 
 ## Publishing and media
 
