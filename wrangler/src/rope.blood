@@ -9,15 +9,28 @@ priv fn cut(mut p: Prairie) {
     p.length = 0.0
 }
 
+priv fn crossesRay(a: Point, b: Point, pos: Point) -> bool {
+    if (a.y > pos.y) == (b.y > pos.y) { return false }
+    let x = a.x + (pos.y - a.y) * (b.x - a.x) / (b.y - a.y)
+    x > pos.x
+}
+
+priv fn withinFence(l: Lamp, pos: Point) -> bool {
+    let odd = false
+    let a = l.fence[23]
+    for b in l.fence {
+        if crossesRay(a, b, pos) { odd = !odd }
+        a = b
+    }
+    odd
+}
+
 priv fn contains(p: Prairie, pos: Point, margin: f64) -> bool {
     let odd = false
     let a = p.seal[p.corners - 1]
     for i in 0..p.corners {
         let b = p.seal[i]
-        if (a.y > pos.y) != (b.y > pos.y) {
-            let x = a.x + (pos.y - a.y) * (b.x - a.x) / (b.y - a.y)
-            if x > pos.x { odd = !odd }
-        }
+        if crossesRay(a, b, pos) { odd = !odd }
         if margin > 0.0 && pointLine(pos, a, b) <= margin { return true }
         a = b
     }
@@ -48,6 +61,7 @@ priv fn sealLoop(mut p: Prairie, start: u64, area: f64) {
     p.corners = count
     p.sealed = 0.78
     let total = p.ranch.light
+    let items = p.album.total
     let margin = 4.0 + 11.0 * p.assist.to_f64()
     for i in 0..p.contract.opens {
         if p.ranch.lamps[i].lit == 0 && contains(p, p.ranch.lamps[i].pos, margin) { kindle(mut p, i, area) }
@@ -64,6 +78,16 @@ priv fn sealLoop(mut p: Prairie, start: u64, area: f64) {
         if n == 1 { p.spark = pt(967.0, 513.0) }
         if n == 2 { p.spark = pt(738.0, 399.0) }
         p.chain = 1
+    }
+    let chapter = p.stage
+    let lost = p.keepsake
+    if p.album.kept[chapter] == 0 && lost.x > 0.0 && ((chapter != 9 && contains(p, lost, margin + 6.0)) || p.strikes == 3) {
+        p.album.kept[chapter] = 1
+        p.album.total += 1
+        p.album.tier = if p.album.total == 14 { 5 } else { p.album.total / 3 }
+        p.found = 1
+        p.ranch.bank += 4
+        emit(mut p, 18, lost, chapter)
     }
     for k in 0..p.count {
         let a = p.herd[k]
@@ -82,7 +106,7 @@ priv fn sealLoop(mut p: Prairie, start: u64, area: f64) {
     if howMany > 0 && p.stage != 9 {
         p.bonus += howMany - 1
         emit(mut p, 2, where, howMany)
-    } else if howMany == 0 && total == p.ranch.light {
+    } else if howMany == 0 && total == p.ranch.light && items == p.album.total {
         emit(mut p, 4, where, 0)
     }
     cut(mut p)
@@ -94,7 +118,8 @@ priv fn layLine(mut p: Prairie) {
     let old = p.rope[p.knots - 1]
     let here = p.player.pos
     let span = dist(here, old)
-    if span < 5.0 { return }
+    // Longer upgraded lines must still fit entirely in the knot buffer.
+    if span < 5.0 || span < p.spool / 310.0 { return }
     if p.knots >= 320 { cut(mut p); return }
     p.length += span
     p.rope[p.knots] = here

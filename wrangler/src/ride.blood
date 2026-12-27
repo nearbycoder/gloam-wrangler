@@ -109,7 +109,8 @@ priv fn dangers(mut p: Prairie) {
     if safeZone {
         p.whistle = reduceTimer(p.whistle)
         if p.hearts < p.capacity {
-            p.healing += STEP * (0.19 + p.ranch.kit[4].to_f64() * 0.09)
+            let rain = if p.weather == 2 { 0.11 } else { 0.0 }
+            p.healing += STEP * (0.19 + p.ranch.kit[4].to_f64() * 0.09 + rain)
             if p.healing >= 1.0 {
                 p.healing = 0.0
                 p.hearts += 1
@@ -119,7 +120,8 @@ priv fn dangers(mut p: Prairie) {
     }
     for i in 0..p.hazardCount {
         let r = p.faults[i]
-        let t = p.time * r.speed + r.phase
+        let storm = if p.weather == 3 && p.assist == 0 { 1.24 } else { 1.0 }
+        let t = p.time * r.speed * storm + r.phase
         let off = pt(r.amplitude.x * std.f64.sin(t), r.amplitude.y * std.f64.cos(t * 0.83))
         let at = add(r.origin, off)
         p.faults[i].pos = at
@@ -142,7 +144,9 @@ pub fn step(mut p: Prairie, x: f64, y: f64, buttons: u32) {
     if p.status != 1 { return }
     let aim = pt(clamp(x, -1.0, 1.0), clamp(y, -1.0, 1.0))
     if p.active == 0 {
-        if size(aim) < 0.01 && buttons == 0 { return }
+        // Holding confirm across the departure screen also holds Spur.
+        // Only a direction or a whistle actually starts the town clock.
+        if size(aim) < 0.01 && buttons & 2 == 0 { return }
         p.active = 1
     }
     p.time += STEP

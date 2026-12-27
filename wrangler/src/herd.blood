@@ -164,7 +164,7 @@ priv fn helpers(mut p: Prairie) {
             }
         }
         let rate = if hand.state == 1 { 343.0 } else if hand.state == 2 { 241.0 } else { 212.0 }
-        let target = toward(hand.horse.pos, dest, rate + veteran * 18.0)
+        let target = toward(hand.horse.pos, dest, rate + veteran * 18.0 + p.album.tier.to_f64() * 7.0)
         ride(mut hand.horse, target, 0.0, Point {})
         p.seats[h] = hand
     }

@@ -11,6 +11,8 @@ node tools/layout.mjs
 (
   cd wrangler
   "$compiler" --version
+  clang --version
+  wasm-ld --version
   "$compiler" check
   "$compiler" test
   "$compiler" lint

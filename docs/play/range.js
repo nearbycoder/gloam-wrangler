@@ -3,6 +3,7 @@ import {drawMount} from './mount.js';
 import {breeds, drawShade} from './shades.js';
 import {Camera, Country} from './country.js';
 import {silhouette, gate, corridor, post, rift, falseSun, glowingTrail, lariat} from './light.js';
+import {drawKeepsake} from './keepsakes.js';
 
 function label(c,text,x,y,color,scale=1) {
   c.save();
@@ -48,6 +49,7 @@ export class Range {
     if(tag===10||tag===14)burst('#ffdc80',12,61);
     if(tag===11){burst('#ffdf91',69,240);ring('#ffe9a9',290,.95);this.shake=quiet?0:.16;}
     if(tag===17)ring('#cbb4ff',160);
+    if(tag===18){burst('#fff2bb',30,118);ring('#ffbe6f',106);}
   }
   draw(c,dt,route=[],drawing=false) {
     const {engine,cam,options}=this, p=engine.p;
@@ -81,6 +83,10 @@ export class Range {
     if(guided&&options.guide) this.lesson(c,p,t);
     if(route.length) this.prediction(c,route);
     const actors=[];
+    if(p.stage!==9 && !p.album.kept[p.stage] && p.keepsake.x>0){
+      const q=cam.point(p.keepsake);
+      if(q.x>-44&&q.x<w+44) actors.push({q,keepsake:true});
+    }
     for(let i=0;i<p.contract.opens;i++){
       const l=p.ranch.lamps[i],q=cam.point(l.pos);
       if(q.x<-46||q.x>w+46)continue;
@@ -127,6 +133,11 @@ export class Range {
         if(p.shelter && p.hearts<p.capacity) {
           star(c,q.x+9*k,q.y-119*k,7*k,'#ffdf81');
         }
+      }else if(actor.keepsake) {
+        place(c,q.x,q.y,k);
+        if(distance(q,hero)<k*40)c.globalAlpha=.6;
+        drawKeepsake(c,p.stage,t,clamp(1/k,.92,1.35));
+        c.restore();
       }else if (hand){
         place(c,q.x,q.y,k*(.69+p.ranch.veteran[index]*.016));
         drawMount(c,hand.horse,t,index+1,this.signs[index]);

@@ -37,6 +37,18 @@ npm test
 
 The build checks and tests Blood, generates the host view from the record definitions and emits a release WebAssembly module. Set `BLOOD` to an absolute compiler path or `GLOAM_CACHE` to a dedicated build cache. The Node tests run against the shipped binary, using controls from a new game through the final ride and the first four roundup contracts.
 
+The release toolchain runs under WSL on Ubuntu 26.04.1 LTS for x86-64.
+
+| Component | Build used |
+| --- | --- |
+| Blood | 0.0.24, store vintage `#e480e909`, official Linux x86-64 distribution |
+| Clang | Ubuntu clang 21.1.8 (6ubuntu1), `clang-21` package `1:21.1.8-6ubuntu1` |
+| wasm-ld | Ubuntu LLD 21.1.8, `lld-21` package `1:21.1.8-6ubuntu1` |
+
+Check `clang --version` and `wasm-ld --version` in the build shell. Other LLVM editions may change the binary size. The build uses `blood build wrangler --emit cdylib --target wasm32-unknown-unknown --release -o ../docs/play/game.wasm` from inside the package.
+
+For browser tests, install the pinned development dependency with `npm ci`, start `npm run dev` and run `npm run test:browser` in another terminal. This uses an installed Chrome, with snapshots written to `test-results/`. Set `CHROME_CHANNEL` to select another installed Chromium channel and `GLOAM_SITE` to use a different base URL ending in a slash.
+
 ## Credits and licenses
 
 Code is under the [MIT license](LICENSE). Original artwork, recordings, writing and related media are available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) to the extent rights apply. Credit **Gloam Wrangler by nearbycoder**, link this repository and the license, and indicate changes. See [credits](CREDITS.md) for production and third-party terms.

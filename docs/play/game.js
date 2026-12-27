@@ -8,6 +8,7 @@ import {sounds} from './sounds.js';
 import {icon} from '../icons.js';
 import * as pages from './pages.js';
 import {drawDawn} from './home.js';
+import {keepsakes} from './keepsakes.js';
 
 const $ = id => document.getElementById(id);
 const fps=60, dt=1/fps;
@@ -22,6 +23,7 @@ class Trail {
     this.mode='loading';this.prev='title';this.tab=0;this.selection=0;
     this.opts={...defaults};this.canSave=true;this.badSave=false;
     this.load();
+    this.shelf=engine.p.stage;
     this.sound=new Mixer(this.opts);
     this.range=new Range(engine,this.opts);
     this.controls=new Reins(this);
@@ -81,7 +83,7 @@ class Trail {
     });
     $('game').addEventListener('click',e=>{
       const b=e.target.closest('button[data-action]');
-      if(!b||b.disabled)return;
+      if(!b||b.disabled||b.getAttribute('aria-disabled')==='true')return;
       this.sound.unlock();
       this.action(b.dataset.action,b.dataset.value);
     });
@@ -96,7 +98,8 @@ class Trail {
   show(mode,keep=false) {
     const focus=document.activeElement;
     const activeAction=focus?.dataset.action, activeValue=focus?.dataset.value;
-    const oldScroll=[...this.scene.querySelectorAll('.scroll,.camp-main,.shop,.ranch-panel')].map(el=>el.scrollTop);
+    const panels='.scroll,.camp-main,.entry,.shop,.ranch-panel';
+    const oldScroll=[...this.scene.querySelectorAll(panels)].map(el=>el.scrollTop);
     this.mode=mode;
     document.body.dataset.mode=mode;
     document.body.dataset.input=this.controls.kind;
@@ -120,16 +123,16 @@ class Trail {
         c.translate(99,146);c.scale(1.59,1.59);
         drawShade(c,{kind,phase:0,face:1,vel:{x:0,y:0},gait:0,state:0,bound:0},0);
       }
-      const defaultFocus=this.scene.querySelector('[autofocus]')||this.controls.focusables()[0];
-      const restored=keep&&this.controls.focusables().find(b=>b.dataset.action===activeAction&&b.dataset.value===activeValue);
+      const defaultFocus=this.scene.querySelector('[data-first]')||this.controls.focusables()[0];
+      const restored=keep&&this.controls.focusables().find(b=>b.dataset.action===activeAction&&b.dataset.value===activeValue&&b.classList.contains('found')===focus.classList.contains('found')&&b.dataset.range===focus.dataset.range);
       const target=restored||defaultFocus;
       target?.focus({preventScroll:true});
       if(keep){
-        this.scene.querySelectorAll('.scroll,.camp-main,.shop,.ranch-panel').forEach((el,i)=>el.scrollTop=oldScroll[i]||0);
+        this.scene.querySelectorAll(panels).forEach((el,i)=>el.scrollTop=oldScroll[i]||0);
       }
       if(mode==='title'&&!this.sound.ready)this.sound.scene('');
       else if(['title','camp','ending','lose'].includes(mode))this.sound.scene('embers');
-      if(mode==='ending'){this.endingTime=0;this.say('down',350);}
+      if(mode==='ending'&&!keep){this.endingTime=0;this.say('down',350);}
     }
   }
   labels() {
@@ -170,7 +173,7 @@ class Trail {
     else if(m==='pause')this.ride();
     else if(m==='options'||m==='guide')this.show(this.prev);
     else if(m==='resetAsk')this.show('options');
-    else if(m==='leave')this.show('pause');
+    else if(m==='leave')this.show(this.engine.p.status===3?'lose':'pause');
     else if(m==='ending')this.action('roundups');
     else if(m==='camp'||m==='lose')this.show('title');
   }
@@ -196,7 +199,7 @@ class Trail {
       case 'back':this.back();break;
       case 'resetAsk':case 'leave':this.show(cmd);break;
       case 'reset':
-        this.engine.init();this.range.reset();this.badSave=false;this.save();this.show('title');break;
+        this.engine.init();this.range.reset();this.shelf=this.selection=this.tab=0;this.badSave=false;this.save();this.show('title');break;
       case 'abandon':if(e.order(6)){this.save();this.show('camp');}break;
       case 'roundups':e.order(5);this.tab=2;this.save();this.show('camp');break;
       case 'buy':case 'train':case 'assign':
@@ -206,8 +209,15 @@ class Trail {
           else this.note(cmd==='assign'?'Role set for the next ride':'Training complete');
         }break;
       case 'select':this.selection=n;this.show('camp',true);break;
-      case 'tab':
-        this.tab=n;this.show('camp',true);this.scene.querySelector('.shop').scrollTop=0;break;
+      case 'item':this.shelf=n;this.show('camp',true);break;
+      case 'tab': {
+        if(n===3)this.shelf=p.stage;
+        this.tab=n;this.show('camp',true);this.scene.querySelector('.shop').scrollTop=0;
+        const nav=this.scene.querySelector('nav');
+        if(document.activeElement?.classList.contains('found'))nav.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+        if(getComputedStyle(this.scene.querySelector('.shop')).overflowY==='visible')nav.scrollIntoView({block:'start'});
+        break;
+      }
       case 'mute':case 'toggle':{
         const k=cmd==='mute'?'mute':value;
         if(typeof this.opts[k]!=='boolean')break;
@@ -252,7 +262,8 @@ class Trail {
     const x=this.range.cam.point(pos).x;
     this.range.event(tag,pos,extra);this.sound.event(tag,extra,x/this.range.cam.w*1.62-.81);
     if(tag===2) {
-      this.note((extra>1?extra+' in one loop':'Shadow caught')+' · Lead '+(extra>1?'them':'it')+' home');
+      const feedback=extra>1?extra+' in one loop':'Shadow caught';
+      this.note(p.stage===0&&p.delivered===0?feedback+' · Ride into the amber pasture':feedback,1700);
       if(p.stage===0&&p.delivered===0)this.say('lead',120);
       else if(extra>=3&&$('spoken').hidden)this.say('fine',160);
     }
@@ -260,10 +271,14 @@ class Trail {
     if(tag===4 && this.opts.guide)this.note(p.stage===9?'Put the eye inside the loop':'Loop around a shadow or a diamond post');
     if(tag===6)this.note('Courier · One home',1200);
     if(tag===7)this.note('Pasture · One home',1200);
-    if(tag===9)this.note('Rift · Shelter in gold to heal',1700);
+    if(tag===9)this.note('Flame lost · Shelter in gold to heal',1700);
     if(tag===10)this.note('Lantern mended',1100);
     if(tag===11&&extra===2)this.say('turn');
     if(tag===16)this.note('A new family gathers east of the first post');
+    if(tag===18){
+      this.note(keepsakes[extra].name+' · +4 lamplight',2400);
+      this.save();
+    }
     if(tag===12||tag===13) {
       this.pending=tag===13?.55:p.stage===9?1.55:.92;
       this.controls.release();this.save();
@@ -302,10 +317,11 @@ class Trail {
         txt=kind==='keys'?'WASD or arrows to ride · You can also draw a path':kind==='pad'?'Steer with the left stick · Ride the dotted loop':'Draw the dotted loop, then lift to ride';
       } else if(!p.active||p.time<4.7)txt=nights[p.stage].hint;
       if(p.stage===0&&p.following>0)txt='Ride into the amber pasture';
+      if(p.stage===1&&p.ranch.light===1&&(!p.active||p.time<4.7))txt='Bring three home. A second beacon opens to the north.';
       if(p.stage===0&&p.time>4.7&&!p.following&&!p.delivered)txt='Cross the turquoise line to catch a shadow';
       if(p.stage===9&&p.pulse>1.55&&p.pulse<3.59)txt='Spur through the pulse or stay in gold';
     }
-    put(hint,txt);hint.hidden=!txt;
+    put(hint,txt);hint.hidden=!txt||!$('toast').hidden;
   }
   loop(now) {
     const elapsed=this.frameTime?Math.min(.12,(now-this.frameTime)/1000):0;

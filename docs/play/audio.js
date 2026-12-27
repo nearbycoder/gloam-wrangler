@@ -138,6 +138,7 @@ export class Mixer {
     if(tag===12)this.cue('chime',.78,.81);
     if(tag===13)this.cue('low',.72,.72);
     if(tag===14||tag===15)this.cue('buckle',.29,1.08,pan);
+    if(tag===18){this.cue('spark',.81,.76,pan);this.cue('buckle',.62,.91,pan);}
   }
   suspend() {
     if(this.ctx?.state==='running')this.ctx.suspend().catch(()=>{});

@@ -70,7 +70,7 @@ pub struct Rift {
 @derive(Copy)
 pub struct Hand {
     pub horse: Mount = Mount {}
-    // 0 flanking, 1 collecting, 2 returning the charge, 3 turning.
+    // 0 flanking, 1 collecting, 2 returning the charge.
     pub state: u64 = 0
     pub partner: u64 = 0
     pub rest: f64 = 0.0
@@ -128,6 +128,14 @@ pub struct Contract {
 }
 
 @repr(C)
+@derive(Copy)
+pub struct Album {
+    pub kept: [u64; 14] = [0; 14]
+    pub total: u64 = 0
+    pub tier: u64 = 0
+}
+
+@repr(C)
 pub struct Prairie {
     pub ranch: Ranch = Ranch {}
     // 0 new, 1 riding, 2 camp, 3 lost, 4 homecoming
@@ -181,6 +189,12 @@ pub struct Prairie {
     pub grace: f64 = 0.0
     pub message: [Event; 32] = [Event {}; 32]
     pub serial: u64 = 0
+    // Extension of the first playtest's prefix, kept stable for old saves.
+    pub album: Album = Album {}
+    pub keepsake: Point = Point {}
+    pub found: u64 = 0
+    pub pastured: u64 = 0
+    pub weather: u64 = 0
 }
 
 priv const STEP: f64 = 0.016666666666666666

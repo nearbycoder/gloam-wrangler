@@ -8,7 +8,7 @@ test('the first loop lights a real pasture and pays for a hand',()=>{
   assert.equal(p.status,0);
   assert.equal(g.order(2,0),false);
   assert.equal(g.order(0),true);
-  for(let i=0;i<300;i++)g.tick();
+  for(let i=0;i<300;i++)g.tick(0,0,i%2?1:0);
   assert.equal(p.time,0);
   circle(g,464,400,151);
   assert.equal(p.following,2);

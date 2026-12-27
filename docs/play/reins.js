@@ -12,6 +12,7 @@ export class Reins {
     this.stick=[0,0];
     this.buttons=[];
     this.nextRepeat=0;
+    this.lastPoll=0;
     this.actions=0;
     this.pointer=null;
     this.toggle=false;
@@ -76,6 +77,9 @@ export class Reins {
     const dirs = {KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
     if(!this.playing) {
       if(e.target.matches('input[type=range]') && (k==='ArrowLeft'||k==='ArrowRight')) return;
+      if(k==='PageUp'||k==='PageDown'){
+        e.preventDefault();this.scroll(k==='PageDown'?1:-1);return;
+      }
       if(dirs[k]){e.preventDefault();this.moveFocus(dirs[k]);}
       if(k==='Enter'||k==='Space') {
         if (!e.repeat) {e.preventDefault();this.activate();}
@@ -97,8 +101,29 @@ export class Reins {
   }
   activate(){
     const options=this.focusables();
-    const a=options.includes(document.activeElement)?document.activeElement:options.find(o=>o.hasAttribute('autofocus'))||options[0];
+    const a=options.includes(document.activeElement)?document.activeElement:options.find(o=>o.hasAttribute('data-first'))||options[0];
     if(a?.type==='range')this.moveFocus('down');else a?.click();
+  }
+  scroll(amount,entry=false) {
+    const candidates=entry?['.entry','.camp-main']:['.scroll','.shop','.camp-main','.dialog'];
+    for(const name of candidates){
+      const box=this.host.scene.querySelector(name);
+      if(box && box.scrollHeight>box.clientHeight+1 && getComputedStyle(box).overflowY!=='visible') {
+        box.scrollTop+=amount*Math.max(90,box.clientHeight*.65);
+        break;
+      }
+    }
+  }
+  focus(pick) {
+    pick.focus({preventScroll:true});
+    pick.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
+  // Bumpers always traverse source order, including rows a rider cannot
+  // afford yet. This keeps every description reachable on a short screen.
+  advance(delta) {
+    const all=this.focusables();
+    if(!all.length)return;
+    this.focus(all[(all.indexOf(document.activeElement)+delta+all.length)%all.length]);
   }
   moveFocus(dir) {
     const all=this.focusables();
@@ -106,6 +131,7 @@ export class Reins {
     const node=document.activeElement;
     const forward=dir==='down'||dir==='right';
     const horizontal=dir==='left'||dir==='right';
+    if(this.host.mode==='guide') {this.scroll(forward?.46:-.46);return;}
     if(node?.type==='range'&&horizontal){
       if(forward)node.stepUp();else node.stepDown();
       node.dispatchEvent(new Event('input',{bubbles:true}));return;
@@ -125,10 +151,13 @@ export class Reins {
       }
     }
     if(!pick)pick=all[(all.indexOf(node)+(forward?1:-1)+all.length)%all.length];
-    pick.focus({preventScroll:true});pick.scrollIntoView({block:'nearest',inline:'nearest'});
+    this.focus(pick);
   }
   poll(now) {
-    const gamepads=navigator.getGamepads?.();
+    const elapsed=Math.min(.1,(now-this.lastPoll)/1000);
+    this.lastPoll=now;
+    let gamepads;
+    try {gamepads=navigator.getGamepads?.();} catch {gamepads=[];}
     let pad;
     for(const gp of gamepads||[]){if(gp?.connected){pad=gp;break;}}
     if(!pad){this.stick=[0,0];this.buttons=[];return;}
@@ -150,6 +179,9 @@ export class Reins {
     }
     if(taps[0]){this.activate();return;}
     if(taps[1]){this.host.back();return;}
+    if(taps[4]||taps[5]){this.advance(taps[4]?-1:1);return;}
+    const scroll=val(pad.axes[3]||0);
+    if(scroll)this.scroll(scroll*elapsed*2.25,b[6]);
     if((Math.abs(x)>.5||Math.abs(y)>.5)){
       if(now>=this.nextRepeat){
         this.moveFocus(Math.abs(x)>Math.abs(y)?(x>0?'right':'left'):(y>0?'down':'up'));

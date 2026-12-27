@@ -4,24 +4,25 @@ priv fn adjust(mut p: Prairie) {
     let extra = if p.assist == 1 { 2 } else { 0 }
     let wool = if p.lastGift == 1 { 1 + p.favor / 3 } else { 0 }
     let cap: u64 = 3 + p.ranch.kit[4] + wool + extra
-    if cap > p.capacity {
-        p.hearts += cap - p.capacity
-    } else if p.hearts > cap {
-        p.hearts = cap
+    if p.hearts > 0 {
+        let lost = p.capacity - p.hearts
+        p.hearts = if lost >= cap { 1 } else { cap - lost }
     }
     p.capacity = cap
     let braid = p.ranch.kit[1].to_f64()
     let aid = p.assist.to_f64()
     let antlers = if p.lastGift == 3 { 154.0 + 24.0 * p.favor.to_f64() } else { 0.0 }
-    p.spool = clamp(1140.0 + 184.0 * braid + 210.0 * aid + antlers, 0.0, 2040.0)
-    p.clasp = 27.0 + 5.0 * braid + 19.0 * aid + p.favor.to_f64()
+    p.spool = 1450.0 + 184.0 * braid + 210.0 * aid + antlers
+    let practice = if p.stage == 0 { 9.0 } else { 0.0 }
+    p.clasp = 28.0 + practice + 5.0 * braid + 19.0 * aid + p.favor.to_f64()
 }
 
 priv fn beginRide(mut p: Prairie, n: u64) {
     let ranch = p.ranch
+    let album = p.album
     let serial = p.serial
     let assist = p.assist
-    p = Prairie { ranch, assist, serial, status: 1, stage: n }
+    p = Prairie { ranch, album, assist, serial, status: 1, stage: n }
     p.lastGift = ranch.gift
     if ranch.gift != 0 { p.favor = trust(ranch.catches[ranch.gift - 1]) }
     p.contract = assignment(n)
@@ -37,6 +38,7 @@ priv fn beginRide(mut p: Prairie, n: u64) {
     p.rope[0] = p.player.pos
     p.knots = 1
     adjust(mut p)
+    prepareRange(mut p)
     populate(mut p)
 }
 
@@ -75,10 +77,11 @@ priv fn finish(mut p: Prairie) {
     if rec.stars < p.stars { p.ranch.records[n].stars = p.stars }
     if rec.best == 0.0 || rec.best > p.time { p.ranch.records[n].best = p.time }
     p.ranch.records[n].rides += 1
-    p.earned += 4 + p.delivered + p.stars + p.bonus + p.passive
+    p.earned += 4 + p.delivered + p.stars + p.bonus + p.passive + p.album.tier
     p.ranch.bank += p.earned
     p.ranch.members += p.delivered
     p.ranch.carried += p.ferry
+    p.ranch.grazed += p.pastured
     if p.biggest > p.ranch.largest { p.ranch.largest = p.biggest }
     if n < 10 && p.ranch.frontier == n { p.ranch.frontier += 1 }
     if n >= 10 { p.ranch.roundups += 1 }
@@ -185,7 +188,7 @@ priv fn storeShade(mut p: Prairie, i: u64, source: u64) {
     p.delivered += 1
     p.kinds[a.kind] += 1
     if source == 1 { p.ferry += 1 }
-    if source == 2 { p.ranch.grazed += 1 }
+    if source == 2 { p.pastured += 1 }
     emit(mut p, 5 + source, a.pos, a.kind)
 }
 
@@ -225,7 +228,7 @@ priv fn protected(p: Prairie, pos: Point) -> bool {
     for i in 0..p.contract.opens {
         let l = p.ranch.lamps[i]
         if l.lit == 0 { continue }
-        if dist(l.pos, pos) < shelterRadius(p, l) || pointLine(pos, p.home, l.pos) < pathWidth(p, l) { return true }
+        if dist(l.pos, pos) < shelterRadius(p, l) || pointLine(pos, p.home, l.pos) < pathWidth(p, l) || withinFence(l, pos) { return true }
     }
     false
 }
@@ -241,7 +244,7 @@ priv fn pasture(mut p: Prairie) {
         if l.trade == 2 && l.relay == 0.0 && p.stage != 9 {
             for k in 0..p.count {
                 let a = p.herd[k]
-                if a.state == 1 && a.bound == 0.0 && dist(a.pos, l.pos) < shelterRadius(p, l) {
+                if a.state == 1 && a.bound == 0.0 && (dist(a.pos, l.pos) < shelterRadius(p, l) || withinFence(l, a.pos)) {
                     storeShade(mut p, k, 2)
                     p.following -= 1
                     p.ranch.lamps[i].relay = 10.0 - 1.6 * l.rank.to_f64()
@@ -260,10 +263,11 @@ priv fn pasture(mut p: Prairie) {
         if (level == 0 && l.trade != 1) || p.biggest < p.contract.pair { continue }
         let nearest: u64 = 24
         let limit = l.radius + level.to_f64() * 49.0 + l.rank.to_f64() * 11.0 + bonus * 11.0
+        let closest = 2000.0
         for k in 0..p.count {
             if p.herd[k].state != 0 { continue }
             let d = dist(l.pos, p.herd[k].pos)
-            if d < limit { nearest = k; limit = d }
+            if d < closest && (d < limit || withinFence(l, p.herd[k].pos)) { nearest = k; closest = d }
         }
         if nearest < 24 { storeShade(mut p, nearest, 2) }
     }

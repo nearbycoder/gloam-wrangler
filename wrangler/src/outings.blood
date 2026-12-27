@@ -1,5 +1,36 @@
 namespace wrangler
 
+// A keepsake is an optional, physical target for the rope. The earring in
+// the last story chapter is held in the eye of the false sun itself.
+priv fn prepareRange(mut p: Prairie) {
+    let n = p.stage
+    p.keepsake = match n {
+        0 => pt(887.0, 519.0),
+        1 => pt(997.0, 253.0),
+        2 => pt(1070.0, 582.0),
+        3 => pt(757.0, 185.0),
+        4 => pt(328.0, 547.0),
+        5 => pt(742.0, 586.0),
+        6 => pt(934.0, 171.0),
+        7 => pt(1109.0, 555.0),
+        8 => pt(473.0, 205.0),
+        9 => pt(738.0, 399.0),
+        10 => pt(613.0, 189.0),
+        11 => pt(1036.0, 516.0),
+        12 => pt(1022.0, 238.0),
+        _ => pt(409.0, 581.0),
+    }
+    // Wind carries the herd, rain feeds the lamps, scarlet skies speed
+    // the rifts. Roundups meet a different sky on each circuit.
+    p.weather = match n {
+        4 => 1,
+        6 => 2,
+        8 => 3,
+        _ => if n < 10 { 0 } else { 1 + (n + p.ranch.roundups / 4) % 3 },
+    }
+    if n >= 10 && p.weather == 1 { p.contract.wind += 22.0 }
+}
+
 // Ten chapters. Open posts remain in the same places on every visit.
 // The four roundups cycle after the homecoming, with a new herd each time.
 priv fn assignment(n: u64) -> Contract {
