@@ -1,0 +1,224 @@
+namespace wrangler
+
+// A herd shares a short-range separation force. Each breed responds to a
+// different cue beyond that radius: home range, hoofbeats, flock or light.
+priv fn space(p: Prairie, index: u64, reach: f64) -> Point {
+    let pos = p.herd[index].pos
+    let result = Point {}
+    for j in 0..p.count {
+        if j == index || p.herd[j].state == 2 { continue }
+        let offset = sub(pos, p.herd[j].pos)
+        let d = size(offset)
+        if d < reach && d > 0.0 { result = add(result, scaled(offset, (reach - d) / d)) }
+    }
+    result
+}
+
+priv fn freeMotion(p: Prairie, i: u64, mut a: Shade) -> Point {
+    let offset = sub(a.pos, p.player.pos)
+    let distance = size(offset)
+    let drift = p.contract.wind * std.f64.sin(0.9 * p.time + 0.003 * a.pos.y)
+    let phase = a.phase + p.time * 0.74
+    let wave = pt(std.f64.sin(phase), std.f64.cos(phase * 0.61 + a.phase))
+    let fromHome = sub(a.origin, a.pos)
+    let flee = unit(offset)
+    let avoid = space(p, i, 65.0)
+    a.tucked = reduceTimer(a.tucked)
+    if a.tucked > 0.0 {
+        let toCall = sub(p.call, a.pos)
+        let nudge = if a.tucked > 3.95 { 0.56 } else { 0.0 }
+        return add(scaled(avoid, 1.26), scaled(toCall, nudge))
+    }
+    let v = add(scaled(wave, 17.0), scaled(fromHome, 0.32))
+    a.nerve = reduceTimer(a.nerve)
+    if a.kind == 0 {
+        // A woolly calf drifts, then shies away from direct approaches.
+        let soft = if p.stage == 0 { 0.26 } else { 1.0 }
+        v = scaled(v, soft)
+        if distance < 84.0 { v = add(v, scaled(flee, (84.0 - distance) * 0.84 * soft)) }
+    } else if a.kind == 1 {
+        // Jackrabbits spring once per approach and then need a breather.
+        if distance < 163.0 && a.nerve == 0.0 && p.speed > 100.0 { a.nerve = 3.9 }
+        if a.nerve > 3.42 && a.nerve <= 3.9 {
+            v = add(v, scaled(flee, 133.0))
+        } else {
+            v = add(v, scaled(wave, 19.0))
+        }
+    } else if a.kind == 2 {
+        // A run of pronghorn turns as one. Turn across their heading.
+        let leader = a.origin
+        for j in 0..p.count {
+            let peer = p.herd[j]
+            if peer.state == 0 && peer.kind == 2 && dist(peer.origin, a.origin) < 210.0 {
+                leader = mix(leader, peer.pos, 0.36)
+            }
+        }
+        let sweep = radial(p.time * 0.94 + a.origin.x * 0.002, 68.0)
+        v = add(sweep, scaled(sub(leader, a.pos), 0.63))
+        if distance < 125.0 { v = add(v, scaled(pt(-flee.y, flee.x), 52.0)) }
+    } else {
+        // Foxfire is curious about a rider's footsteps, not the horse.
+        let track = if p.knots > 17 { p.knots - 18 } else { 0 }
+        let d = sub(p.rope[track], a.pos)
+        if size(d) < 252.0 {
+            v = add(scaled(unit(d), clamp(size(d) - 47.0, 0.0, 87.0)), scaled(wave, 20.0))
+        } else { v = add(v, scaled(wave, 27.0)) }
+    }
+    v.y += drift
+    let calm = if p.assist == 1 { 0.61 } else { 1.0 }
+    add(scaled(v, calm), scaled(avoid, 1.56))
+}
+
+priv fn toward(a: Point, b: Point, speed: f64) -> Point {
+    let v = sub(b, a)
+    scaled(unit(v), clamp(size(v) * 4.0, 0.0, speed))
+}
+
+priv fn escort(p: Prairie, i: u64, a: Shade) -> Point {
+    let mount = if a.state == 1 { p.player } else { p.seats[a.state - 3].horse }
+    let row = if a.state == 1 { a.lead / 3 } else { 0 }
+    let col = if row % 2 == 0 { a.lead % 3 } else { 2 - a.lead % 3 }
+    let width = if a.state != 1 { 0.0 } else if col == 0 { 0.0 } else if col == 1 { -1.0 } else { 1.0 }
+    let back = 63.0 + row.to_f64() * 52.0 + width * width * 31.0
+    let dir = radial(mount.heading, 1.0)
+    let formation = add(scaled(dir, -back), scaled(pt(-dir.y, dir.x), width * 57.0))
+    let dest = insideField(add(mount.pos, formation), 58.0)
+    let pastGate = dist(mount.pos, p.home) < 103.0 && p.stage != 9
+    let target = if pastGate { p.home } else { dest }
+    let hurry = toward(a.pos, target, 342.0)
+    add(hurry, scaled(space(p, i, 52.0), 3.8))
+}
+
+priv fn helpers(mut p: Prairie) {
+    for h in 0..p.ranch.kit[0] {
+        let hand = p.seats[h]
+        let job = p.ranch.jobs[h]
+        let veteran = p.ranch.veteran[h].to_f64()
+        let side = if h == 0 { -1.0 } else { 1.0 }
+        hand.rest = reduceTimer(hand.rest)
+        let station = pt(p.player.pos.x - 104.0, p.player.pos.y + side * 108.0)
+        let dest = insideField(station, 80.0)
+        if job != 0 || p.stage == 9 {
+            if job == 2 {
+                let v = radial(p.player.heading + side * 0.62, 81.0)
+                dest = insideField(add(p.player.pos, v), 58.0)
+            }
+            if job == 1 && p.stage != 9 && hand.rest == 0.0 {
+                let d = 535.0 + veteran * 60.0
+                let pick: u64 = 24
+                for k in 0..p.count {
+                    let a = p.herd[k]
+                    let gap = dist(p.player.pos, a.pos)
+                    if a.state == 0 && a.tucked == 0.0 && gap < d {
+                        d = gap
+                        pick = k
+                    }
+                }
+                if pick < 24 {
+                    dest = p.herd[pick].pos
+                    if dist(dest, hand.horse.pos) < 104.0 + veteran * 12.0 {
+                        for j in 0..p.count {
+                            if p.herd[j].state == 0 && dist(dest, p.herd[j].pos) < 161.0 + veteran * 22.0 {
+                                p.herd[j].tucked = 3.70 + 0.05 * veteran
+                            }
+                        }
+                        hand.rest = 9.0 - veteran
+                        emit(mut p, 17, dest, h)
+                    }
+                }
+            }
+            let speed = if job == 2 { 169.0 } else { 246.0 }
+            let v = toward(hand.horse.pos, dest, speed + 9.0 * veteran)
+            ride(mut hand.horse, v, 0.0, Point {})
+            p.seats[h] = hand
+            continue
+        }
+        if hand.state == 0 && hand.rest == 0.0 {
+            for j in 0..p.count {
+                if p.herd[j].state != 1 || p.herd[j].bound > 0.0 { continue }
+                if h == 1 && p.seats[0].state == 1 && p.seats[0].partner == j { continue }
+                hand.state = 1
+                hand.partner = j
+                break
+            }
+        }
+        let k = hand.partner
+        if hand.state == 1 {
+            if p.herd[k].state != 1 {
+                hand.state = 0
+            } else {
+                dest = p.herd[k].pos
+                if dist(hand.horse.pos, dest) < 72.0 {
+                    p.herd[k].state = h + 3
+                    hand.state = 2
+                    emit(mut p, 15, dest, h)
+                }
+            }
+        }
+        if hand.state == 2 {
+            dest = p.home
+            if dist(hand.horse.pos, p.home) < 83.0 && dist(p.herd[k].pos, p.home) < 152.0 {
+                storeShade(mut p, k, 1)
+                hand.state = 0
+                hand.rest = 1.2 - veteran * 0.24
+            }
+        }
+        let rate = if hand.state == 1 { 343.0 } else if hand.state == 2 { 241.0 } else { 212.0 }
+        let target = toward(hand.horse.pos, dest, rate + veteran * 18.0)
+        ride(mut hand.horse, target, 0.0, Point {})
+        p.seats[h] = hand
+    }
+}
+
+priv fn herdMotion(mut p: Prairie) {
+    helpers(mut p)
+    let count: u64 = 0
+    let lead: u64 = 0
+    let free: u64 = 0
+    for i in 0..p.count {
+        let a = p.herd[i]
+        if a.state == 2 { continue }
+        let v = Point {}
+        if a.state == 0 {
+            v = freeMotion(p, i, mut a)
+            free += 1
+        } else {
+            if a.state == 1 {
+                if p.stage != 9 && dist(p.player.pos, p.home) < 104.0 && dist(a.pos, p.home) < 170.0 {
+                    storeShade(mut p, i, 0)
+                    continue
+                }
+                a.lead = lead
+                lead += 1
+            }
+            v = escort(p, i, a)
+            count += 1
+        }
+        let pace = if a.state == 0 { 0.111 } else { 0.155 }
+        a.vel = mix(a.vel, v, pace)
+        let edge = if a.state == 0 { 119.0 } else { 54.0 }
+        let point = insideField(add(a.pos, scaled(a.vel, STEP)), edge)
+        a.gait += dist(a.pos, point)
+        a.pos = point
+        if a.vel.x > 6.0 { a.face = 1.0 }
+        if a.vel.x < -6.0 { a.face = -1.0 }
+        a.bound = reduceTimer(a.bound)
+        p.herd[i] = a
+    }
+    p.following = count
+    // A rider may have brought every animal in one at a time. A fresh knot
+    // of calves appears until the chapter's multi-catch has been achieved.
+    if p.biggest < p.contract.pair && free < p.contract.pair && count == 0 {
+        let amount = p.contract.pair + 1
+        let n: u64 = 0
+        for i in 0..p.count {
+            if p.herd[i].state != 2 { continue }
+            let center = pt(719.0, 474.0)
+            let loc = add(center, radial(n.to_f64() * TAU / amount.to_f64(), 55.0))
+            p.herd[i] = Shade { pos: loc, origin: loc, phase: n.to_f64() }
+            n += 1
+            if n == amount { break }
+        }
+        emit(mut p, 16, pt(719.0, 474.0), n)
+    }
+}

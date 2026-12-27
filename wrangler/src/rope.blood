@@ -1,0 +1,167 @@
+namespace wrangler
+
+// Every distinct joint in the trail is a position actually ridden through.
+// A small join radius models the throw at the end. The polygon used for the
+// catch below is also what the renderer receives for the closing light.
+priv fn cut(mut p: Prairie) {
+    p.rope[0] = p.player.pos
+    p.knots = 1
+    p.length = 0.0
+}
+
+priv fn contains(p: Prairie, pos: Point, margin: f64) -> bool {
+    let odd = false
+    let a = p.seal[p.corners - 1]
+    for i in 0..p.corners {
+        let b = p.seal[i]
+        if (a.y > pos.y) != (b.y > pos.y) {
+            let x = a.x + (pos.y - a.y) * (b.x - a.x) / (b.y - a.y)
+            if x > pos.x { odd = !odd }
+        }
+        if margin > 0.0 && pointLine(pos, a, b) <= margin { return true }
+        a = b
+    }
+    odd
+}
+
+priv fn kindle(mut p: Prairie, k: u64, area: f64) {
+    let l = p.ranch.lamps[k]
+    p.ranch.lamps[k].lit = 1
+    p.ranch.lamps[k].age = 0.0
+    p.ranch.lamps[k].graze = 14.0
+    p.ranch.lamps[k].owner = p.stage
+    p.ranch.lamps[k].radius = clamp(std.f64.sqrt(area / 3.14159), 71.0, 119.0)
+    // The 24 posts remember the shape the player rode, even after reload.
+    for i in 0..24 {
+        let index = i * p.corners / 24
+        p.ranch.lamps[k].fence[i] = p.seal[index]
+    }
+    p.ranch.light += 1
+    p.bonus += 3
+    if p.hearts < p.capacity { p.hearts += 1 }
+    emit(mut p, 3, l.pos, k)
+}
+
+priv fn sealLoop(mut p: Prairie, start: u64, area: f64) {
+    let count = p.knots - start
+    for j in 0..count { p.seal[j] = p.rope[start + j] }
+    p.corners = count
+    p.sealed = 0.78
+    let total = p.ranch.light
+    let margin = 4.0 + 11.0 * p.assist.to_f64()
+    for i in 0..p.contract.opens {
+        if p.ranch.lamps[i].lit == 0 && contains(p, p.ranch.lamps[i].pos, margin) { kindle(mut p, i, area) }
+    }
+    p.chain = 0
+    if p.stage == 9 && p.grace <= 0.0 && contains(p, p.spark, margin + 9.0) {
+        p.strikes += 1
+        p.grace = 1.25
+        p.pulse = 0.0
+        let loc = p.spark
+        let n = p.strikes
+        emit(mut p, 11, loc, n)
+        if p.hearts < p.capacity { p.hearts += 1 }
+        if n == 1 { p.spark = pt(967.0, 513.0) }
+        if n == 2 { p.spark = pt(738.0, 399.0) }
+        p.chain = 1
+    }
+    for k in 0..p.count {
+        let a = p.herd[k]
+        if a.state != 0 || !contains(p, a.pos, margin) { continue }
+        p.herd[k].state = 1
+        p.herd[k].lead = p.following
+        p.herd[k].bound = 0.64
+        p.herd[k].tucked = 0.0
+        p.chain += 1
+        p.following += 1
+        emit(mut p, 1, a.pos, a.kind)
+    }
+    let howMany = p.chain
+    if howMany > p.biggest { p.biggest = howMany }
+    let where = p.player.pos
+    if howMany > 0 && p.stage != 9 {
+        p.bonus += howMany - 1
+        emit(mut p, 2, where, howMany)
+    } else if howMany == 0 && total == p.ranch.light {
+        emit(mut p, 4, where, 0)
+    }
+    cut(mut p)
+}
+
+// Start at the newest end. Summing triangle cross products relative to the
+// rider gives the signed doubled area for each possible closure in O(n).
+priv fn layLine(mut p: Prairie) {
+    let old = p.rope[p.knots - 1]
+    let here = p.player.pos
+    let span = dist(here, old)
+    if span < 5.0 { return }
+    if p.knots >= 320 { cut(mut p); return }
+    p.length += span
+    p.rope[p.knots] = here
+    p.knots += 1
+    let first: u64 = 0
+    while p.length > p.spool && first + 2 < p.knots {
+        p.length -= dist(p.rope[first], p.rope[first + 1])
+        first += 1
+    }
+    if first > 0 {
+        p.knots -= first
+        for i in 0..p.knots { p.rope[i] = p.rope[i + first] }
+    }
+    if p.length < 135.0 || p.knots < 12 { return }
+    let j = p.knots - 2
+    let area = 0.0
+    let from = sub(old, here)
+    let best: u64 = 0
+    let selected = 0.0
+    while j > 0 {
+        j -= 1
+        let v = sub(p.rope[j], here)
+        area += cross(from, v)
+        from = v
+        let half = if area < 0.0 { -0.5 * area } else { 0.5 * area }
+        if half < 1590.0 || half <= selected || sq(v) > p.clasp * p.clasp { continue }
+        best = j
+        selected = half
+    }
+    if selected > 0.0 { sealLoop(mut p, best, selected) }
+}
+
+test "a crossed concave rope catches the inside animal only" {
+    let p = Prairie {}
+    spawn(mut p, 0, 202.0, 195.0)
+    spawn(mut p, 0, 255.0, 193.0)
+    p.spool = 1100.0
+    p.clasp = 15.0
+    p.player.pos = pt(150.0, 150.0)
+    cut(mut p)
+    let ends: [Point; 6] = [pt(237.0, 150.0), pt(237.0, 236.0), pt(290.0, 236.0), pt(290.0, 300.0), pt(150.0, 300.0), pt(150.0, 130.0)]
+    for dest in ends {
+        let start = p.player.pos
+        for i in 1..=24 {
+            p.player.pos = mix(start, dest, i.to_f64() / 24.0)
+            layLine(mut p)
+        }
+    }
+    assert p.following == 1
+    assert p.herd[0].state == 1
+    assert p.herd[1].state == 0
+    assert p.corners > 8
+}
+
+test "riding straight back over the trail is not a catch" {
+    let p = Prairie {}
+    init(mut p)
+    beginRide(mut p, 0)
+    for k in 0..100 {
+        p.player.pos.x += 6.0
+        layLine(mut p)
+    }
+    for k in 0..100 {
+        p.player.pos.x -= 6.0
+        layLine(mut p)
+    }
+    assert p.corners == 0
+    assert p.following == 0
+    assert p.length <= p.spool
+}

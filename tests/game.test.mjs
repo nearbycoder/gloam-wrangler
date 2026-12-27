@@ -1,0 +1,85 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { fresh, ride, circle } from './sim.mjs';
+import { campaign } from './rider.mjs';
+
+test('the first loop lights a real pasture and pays for a hand',()=>{
+  const g=fresh(),p=g.p;
+  assert.equal(p.status,0);
+  assert.equal(g.order(2,0),false);
+  assert.equal(g.order(0),true);
+  for(let i=0;i<300;i++)g.tick();
+  assert.equal(p.time,0);
+  circle(g,464,400,151);
+  assert.equal(p.following,2);
+  assert.equal(p.delivered,0);
+  assert.equal(p.ranch.light,1);
+  assert.equal(p.ranch.lamps[0].lit,1);
+  assert.equal(g.order(2,0),false);
+  ride(g,141,420);
+  assert.equal(p.status,2);
+  assert.equal(p.delivered,2);
+  assert.ok(p.ranch.bank>=g.quote(0));
+  assert.ok(g.order(2,0));
+  assert.equal(p.ranch.kit[0],1);
+  assert.ok(g.order(0));
+  assert.equal(p.stage,1);
+  assert.equal(p.ranch.lamps[0].lit,1);
+  assert.equal(p.lastGift,1);
+  assert.equal(p.capacity,4);
+});
+test('in-flight snapshot is deterministic and refuses corrupt data',()=>{
+  const g=fresh();g.order(0);
+  circle(g,466,400,158,Math.PI,.543);
+  const saved=g.snapshot();
+  const restored=fresh();
+  assert.ok(restored.restore(JSON.parse(JSON.stringify(saved))));
+  for(let i=0;i<180;i++) {
+    const args=[Math.cos(i/17),Math.sin(i/17),i%4===2?1:0];
+    g.tick(...args);restored.tick(...args);
+  }
+  assert.deepEqual(restored.snapshot(),g.snapshot());
+  const good=restored.snapshot();
+  assert.equal(restored.restore({...good,v:77}),false);
+  assert.equal(restored.restore({...good,data:good.data.slice(0,-7)}),false);
+  assert.equal(restored.restore({data:'!@!',v:1}),false);
+  assert.deepEqual(restored.snapshot(),good);
+});
+test('the lamp goes out, retry works and Easy trail removes the timer',()=>{
+  const g=fresh();g.order(0);
+  g.tick(0,0,2);
+  for(let i=0;i<12000;i++)g.tick();
+  assert.equal(g.p.status,3);
+  assert.ok(g.order(1));
+  assert.equal(g.p.time,0);
+  g.order(3,1);g.tick(1,0);
+  for(let i=0;i<12000;i++)g.tick();
+  assert.equal(g.p.status,1);
+  assert.ok(g.p.time>g.p.contract.limit);
+});
+for(const assist of [false,true])test('all chapters and four roundup contracts on '+(assist?'Easy trail':'standard'),()=>{
+  const {game,results}=campaign(assist);
+  assert.equal(results.length,14);
+  assert.ok(results.every(r=>r.ok));
+  assert.equal(results[9].suns,3);
+  assert.equal(game.p.ranch.frontier,10);
+  assert.equal(game.p.ranch.roundups,4);
+  assert.equal(game.p.ranch.light,5);
+  assert.ok(game.p.ranch.carried>0);
+  assert.equal(game.quote(5),10);
+  assert.ok(game.p.ranch.records.every(rec=>rec.rides>0&&rec.stars>0));
+  assert.equal(game.order(7,1),true);
+  assert.equal(game.order(7,16),true);
+  assert.equal(game.order(7,20),true);
+  assert.equal(game.order(7,21),false);
+  assert.equal(game.order(8,0),true);
+  assert.equal(game.p.ranch.lamps[0].trade,1);
+  assert.equal(game.p.ranch.lamps[0].rank,1);
+  assert.equal(game.p.ranch.jobs[0],1);
+  assert.equal(game.p.ranch.jobs[1],2);
+  assert.ok(game.order(4,0));
+  assert.equal(game.p.stage,0);
+  assert.equal(game.order(2,2),false);
+  assert.equal(game.order(8,0),false);
+  assert.equal(game.p.ranch.frontier,10);
+});

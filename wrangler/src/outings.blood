@@ -1,0 +1,150 @@
+namespace wrangler
+
+// Ten chapters. Open posts remain in the same places on every visit.
+// The four roundups cycle after the homecoming, with a new herd each time.
+priv fn assignment(n: u64) -> Contract {
+    match n {
+        0 => Contract { target: 2, opens: 1, limit: 190.0, ace: 31.0 },
+        1 => Contract { target: 3, opens: 2, lamps: 1, limit: 175.0, ace: 42.0 },
+        2 => Contract { target: 4, opens: 2, kind: 1, need: 2, limit: 175.0, ace: 49.0, tide: 85.0 },
+        3 => Contract { target: 5, opens: 3, pair: 2, limit: 170.0, ace: 56.0, tide: 125.0 },
+        4 => Contract { target: 5, opens: 3, lamps: 2, kind: 2, need: 2, limit: 180.0, ace: 65.0, wind: 26.0, tide: 165.0 },
+        5 => Contract { target: 6, opens: 4, kind: 3, need: 2, limit: 175.0, ace: 64.0, tide: 190.0 },
+        6 => Contract { target: 6, opens: 5, lamps: 4, limit: 195.0, ace: 72.0, wind: 37.0, tide: 210.0 },
+        7 => Contract { target: 7, opens: 5, pair: 3, kind: 1, need: 2, limit: 200.0, ace: 74.0, tide: 190.0 },
+        8 => Contract { target: 8, opens: 5, lamps: 5, kind: 4, need: 1, limit: 220.0, ace: 86.0, wind: 32.0, tide: 235.0 },
+        9 => Contract { target: 3, opens: 5, limit: 180.0, ace: 51.0, tide: 160.0 },
+        10 => Contract { target: 9, opens: 5, kind: 1, need: 5, limit: 145.0, ace: 63.0, tide: 220.0 },
+        11 => Contract { target: 10, opens: 5, pair: 4, limit: 165.0, ace: 74.0, wind: 45.0, tide: 230.0 },
+        12 => Contract { target: 8, opens: 5, kind: 3, need: 4, limit: 135.0, ace: 61.0, wind: 24.0, tide: 155.0 },
+        _ => Contract { target: 12, opens: 5, kind: 4, need: 2, limit: 205.0, ace: 88.0, wind: 36.0, tide: 250.0 },
+    }
+}
+
+priv fn spawn(mut p: Prairie, kind: u64, x: f64, y: f64) {
+    let i = p.count
+    let phase = 0.57 + i.to_f64() * 2.38 + p.stage.to_f64() * 1.7
+    let pos = pt(x, y)
+    p.herd[i] = Shade { pos, origin: pos, kind, phase, nerve: phase }
+    p.count += 1
+}
+
+priv fn cluster(mut p: Prairie, kind: u64, n: u64, x: f64, y: f64) {
+    for i in 0..n {
+        let a = i.to_f64() * 2.4 + p.stage.to_f64()
+        let r = 36.0 + i.to_f64() * 9.0
+        spawn(mut p, kind, x + r * std.f64.cos(a), y + r * std.f64.sin(a))
+    }
+}
+
+priv fn rip(mut p: Prairie, x: f64, y: f64, dx: f64, dy: f64, radius: f64) {
+    let i = p.hazardCount
+    let phase = i.to_f64() * 1.49
+    let speed = 0.48 + (i % 3).to_f64() * 0.17
+    let pos = pt(x, y)
+    p.faults[i] = Rift { origin: pos, pos, amplitude: pt(dx, dy), phase, speed, radius }
+    p.hazardCount += 1
+}
+
+priv fn populate(mut p: Prairie) {
+    let n = p.stage
+    if n == 0 {
+        spawn(mut p, 0, 423.0, 360.0)
+        spawn(mut p, 0, 505.0, 435.0)
+        spawn(mut p, 0, 749.0, 304.0)
+        spawn(mut p, 0, 912.0, 564.0)
+        return
+    }
+    if n == 1 {
+        cluster(mut p, 0, 2, 431.0, 224.0)
+        cluster(mut p, 0, 3, 762.0, 465.0)
+        spawn(mut p, 0, 1091.0, 214.0)
+        rip(mut p, 578.0, 545.0, 47.0, 55.0, 36.0)
+        return
+    }
+    if n == 2 {
+        cluster(mut p, 1, 2, 454.0, 593.0)
+        cluster(mut p, 1, 2, 898.0, 251.0)
+        cluster(mut p, 0, 3, 603.0, 324.0)
+        rip(mut p, 610.0, 500.0, 30.0, 128.0, 40.0)
+        rip(mut p, 996.0, 487.0, 66.0, 65.0, 38.0)
+        return
+    }
+    if n == 3 {
+        cluster(mut p, 0, 4, 595.0, 570.0)
+        cluster(mut p, 1, 2, 443.0, 234.0)
+        cluster(mut p, 0, 3, 1044.0, 352.0)
+        rip(mut p, 650.0, 337.0, 185.0, 38.0, 43.0)
+        rip(mut p, 864.0, 499.0, 59.0, 105.0, 44.0)
+        rip(mut p, 319.0, 567.0, 26.0, 100.0, 42.0)
+        return
+    }
+    if n == 4 {
+        cluster(mut p, 2, 3, 555.0, 192.0)
+        cluster(mut p, 2, 2, 1062.0, 528.0)
+        cluster(mut p, 0, 2, 751.0, 406.0)
+        cluster(mut p, 1, 2, 454.0, 618.0)
+        rip(mut p, 372.0, 268.0, 35.0, 126.0, 40.0)
+        rip(mut p, 830.0, 287.0, 72.0, 156.0, 42.0)
+        rip(mut p, 684.0, 563.0, 179.0, 37.0, 46.0)
+        return
+    }
+    if n == 5 {
+        cluster(mut p, 3, 2, 428.0, 568.0)
+        cluster(mut p, 3, 2, 1013.0, 175.0)
+        cluster(mut p, 2, 3, 828.0, 428.0)
+        cluster(mut p, 0, 3, 540.0, 218.0)
+        rip(mut p, 534.0, 463.0, 215.0, 48.0, 44.0)
+        rip(mut p, 878.0, 243.0, 106.0, 141.0, 44.0)
+        rip(mut p, 848.0, 573.0, 193.0, 81.0, 40.0)
+        rip(mut p, 310.0, 215.0, 66.0, 60.0, 38.0)
+        return
+    }
+    if n == 9 {
+        // Every family lends a shadow for the final drive.
+        p.spark = pt(627.0, 281.0)
+        for i in 0..16 {
+            spawn(mut p, i % 4, 140.0 + (i % 4).to_f64() * 35.0, 170.0 + i.to_f64() * 30.0)
+            p.herd[i].state = 1
+            p.herd[i].lead = i
+        }
+        p.following = 16
+        rip(mut p, 459.0, 402.0, 60.0, 170.0, 40.0)
+        rip(mut p, 810.0, 326.0, 80.0, 210.0, 43.0)
+        rip(mut p, 1060.0, 457.0, 97.0, 184.0, 42.0)
+        return
+    }
+    if n == 6 {
+        cluster(mut p, 2, 3, 435.0, 579.0)
+        cluster(mut p, 0, 3, 1022.0, 294.0)
+        cluster(mut p, 1, 2, 665.0, 244.0)
+        cluster(mut p, 3, 3, 886.0, 570.0)
+    } else if n == 7 {
+        cluster(mut p, 1, 4, 545.0, 221.0)
+        cluster(mut p, 0, 4, 744.0, 498.0)
+        cluster(mut p, 3, 2, 367.0, 583.0)
+        cluster(mut p, 2, 3, 1100.0, 292.0)
+    } else if n == 8 {
+        cluster(mut p, 0, 3, 408.0, 465.0)
+        cluster(mut p, 1, 3, 765.0, 237.0)
+        cluster(mut p, 2, 3, 1067.0, 464.0)
+        cluster(mut p, 3, 3, 656.0, 590.0)
+    } else {
+        let w = (p.ranch.roundups % 47).to_f64()
+        for i in 0..6 {
+            let j = i.to_f64()
+            let kind = if n == 10 && i % 2 == 0 { 1 } else if n == 12 && i % 2 == 1 { 3 } else { (i + p.ranch.roundups) % 4 }
+            let width: u64 = if n == 11 && i < 2 { 5 } else { 3 }
+            let x = 395.0 + (i % 3).to_f64() * 320.0 + 103.0 * std.f64.sin(w * 3.7 + j)
+            let y = 228.0 + (i / 3).to_f64() * 339.0 + 90.0 * std.f64.cos(j * 2.36 + w)
+            cluster(mut p, kind, width, x, y)
+        }
+    }
+    rip(mut p, 364.0, 442.0, 41.0, 240.0, 43.0)
+    rip(mut p, 692.0, 301.0, 275.0, 86.0, 46.0)
+    rip(mut p, 721.0, 575.0, 210.0, 97.0, 47.0)
+    rip(mut p, 929.0, 407.0, 56.0, 251.0, 44.0)
+    if n >= 7 { rip(mut p, 1137.0, 388.0, 54.0, 225.0, 47.0) }
+    if n >= 8 { rip(mut p, 663.0, 403.0, 75.0, 256.0, 46.0) }
+    if n >= 10 { rip(mut p, 496.0, 500.0, 206.0, 141.0, 45.0) }
+}

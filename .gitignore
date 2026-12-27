@@ -1,0 +1,12 @@
+.private/
+node_modules/
+.blood/
+**/.blood/
+*.wav
+*.dat
+*.latents
+.env*
+.DS_Store
+Thumbs.db
+test-results/
+*.log

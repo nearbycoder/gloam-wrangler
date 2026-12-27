@@ -1,0 +1,16 @@
+{
+  "name": "gloam-wrangler",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Ride a circle around the shadows of a walking town.",
+  "scripts": {
+    "layout": "node tools/layout.mjs",
+    "test": "node tools/layout.mjs --check && node --test tests/*.test.mjs",
+    "dev": "node tools/serve.mjs",
+    "build": "bash tools/build.sh"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

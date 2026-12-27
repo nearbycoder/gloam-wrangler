@@ -1,0 +1,161 @@
+namespace wrangler
+
+// Speed drops in a tight change of direction. Stride is measured in yards,
+// so a horse keeps its footing when the rider eases off the reins.
+priv fn ride(mut horse: Mount, aim: Point, push: f64, drift: Point) {
+    let old = horse.vel
+    let pull = sub(aim, old)
+    let force = if size(aim) < 5.0 { 2350.0 } else { 1880.0 + push * 350.0 }
+    let accel = scaled(unit(pull), clamp(size(pull), 0.0, force * STEP))
+    let v = add(old, accel)
+    let before = horse.pos
+    horse.pos = insideField(add(before, scaled(add(v, drift), STEP)), 54.0)
+    horse.vel = scaled(sub(horse.pos, before), 1.0 / STEP)
+    let speed = size(horse.vel)
+    if speed > 3.0 {
+        let direction = std.f64.atan2(horse.vel.y, horse.vel.x)
+        let diff = direction - horse.heading
+        let arc = if diff > TAU * 0.5 { diff - TAU } else if diff < -TAU * 0.5 { diff + TAU } else { diff }
+        horse.turn += 0.17 * (clamp(arc * 3.5, -1.0, 1.0) - horse.turn)
+        horse.heading = direction
+    } else { horse.turn *= 0.87 }
+    horse.stride += speed * STEP
+    horse.effort += (push - horse.effort) * 0.12
+}
+
+priv fn callShades(mut p: Prairie) {
+    if p.whistle > 0.0 { return }
+    p.call = p.player.pos
+    p.whistle = 6.5
+    let anchors: u64 = 0
+    for i in 0..p.count {
+        if p.herd[i].state != 0 || dist(p.call, p.herd[i].pos) > 316.0 { continue }
+        p.herd[i].tucked = 4.65
+        p.herd[i].nerve = 0.0
+        anchors += 1
+    }
+    if p.stage == 9 {
+        // The full herd answers in the finale, stilling the pulse briefly.
+        p.pulse = clamp(p.pulse - 1.55, 0.0, 10.0)
+    }
+    let loc = p.call
+    emit(mut p, 8, loc, anchors)
+}
+
+priv fn control(mut p: Prairie, aim: Point, buttons: u32) {
+    p.whistle = reduceTimer(p.whistle)
+    p.stun = reduceTimer(p.stun)
+    p.burning = reduceTimer(p.burning)
+    p.sealed = reduceTimer(p.sealed)
+    p.grace = reduceTimer(p.grace)
+    if buttons & 2 != 0 { callShades(mut p) }
+    if buttons & 4 != 0 { cut(mut p) }
+    let effort = clamp(size(aim), 0.0, 1.0)
+    let stirrups = p.ranch.kit[2].to_f64()
+    let spur = buttons & 1 != 0 && p.stamina > 0.025 && effort > 0.2
+    let push = if spur { 1.0 } else { 0.0 }
+    let shelter = if p.shelter != 0 { 1.0 } else { 0.0 }
+    if spur {
+        p.stamina -= STEP / (2.5 + stirrups * 1.05)
+    } else {
+        let gift = if p.lastGift == 2 { 0.18 + p.favor.to_f64() * 0.04 } else { 0.0 }
+        p.stamina = clamp(p.stamina + STEP * (0.215 + gift + shelter * 0.13 + 0.05 * stirrups), 0.0, 1.0)
+    }
+    let speed = 210.0 + 9.0 * stirrups + push * 105.0
+    let drift = p.contract.wind * std.f64.sin(0.9 * p.time) * (1.0 - shelter)
+    let target = scaled(unit(aim), speed * effort)
+    if p.stun <= 0.0 {
+        ride(mut p.player, target, push, pt(0.0, drift * effort * 0.18))
+        p.speed = size(p.player.vel)
+        layLine(mut p)
+    } else {
+        p.player.pos = insideField(add(p.player.pos, scaled(p.player.vel, STEP)), 54.0)
+        p.player.vel = scaled(p.player.vel, 0.9)
+        p.speed = size(p.player.vel)
+        cut(mut p)
+    }
+}
+
+priv fn damage(mut p: Prairie, center: Point) {
+    if p.burning > 0.0 || p.shelter == 1 { return }
+    p.burning = 2.4
+    p.bruises += 1
+    p.hearts -= 1
+    p.stun = 0.26
+    p.healing = 0.0
+    let hit = p.player.pos
+    let away = unit(sub(hit, center))
+    p.player.vel = scaled(away, 442.0)
+    cut(mut p)
+    if p.stage != 9 && p.assist == 0 && p.following > 0 {
+        for i in 0..p.count {
+            if p.herd[i].state == 1 {
+                p.herd[i].state = 0
+                p.herd[i].origin = insideField(add(p.herd[i].pos, scaled(away, 145.0)), 120.0)
+                p.herd[i].vel = scaled(away, 183.0)
+                p.following -= 1
+                break
+            }
+        }
+    }
+    let hp = p.hearts
+    emit(mut p, 9, hit, hp)
+}
+
+priv fn dangers(mut p: Prairie) {
+    let pos = p.player.pos
+    let safeZone = protected(p, pos)
+    p.shelter = if safeZone { 1 } else { 0 }
+    if safeZone {
+        p.whistle = reduceTimer(p.whistle)
+        if p.hearts < p.capacity {
+            p.healing += STEP * (0.19 + p.ranch.kit[4].to_f64() * 0.09)
+            if p.healing >= 1.0 {
+                p.healing = 0.0
+                p.hearts += 1
+                emit(mut p, 10, pos, 0)
+            }
+        }
+    }
+    for i in 0..p.hazardCount {
+        let r = p.faults[i]
+        let t = p.time * r.speed + r.phase
+        let off = pt(r.amplitude.x * std.f64.sin(t), r.amplitude.y * std.f64.cos(t * 0.83))
+        let at = add(r.origin, off)
+        p.faults[i].pos = at
+        if !safeZone && dist(at, pos) < r.radius - p.assist.to_f64() * 10.0 { damage(mut p, at) }
+    }
+    if p.stage == 9 && p.grace == 0.0 {
+        p.pulse += STEP
+        if p.pulse >= 5.8 { p.pulse = 0.0 }
+        let radius = (p.pulse - 2.6) * 277.0
+        let gap = dist(pos, p.spark) - radius
+        if radius > 0.0 && gap > -12.0 && gap < 12.0 && p.player.effort < 0.43 {
+            let source = p.spark
+            damage(mut p, source)
+        }
+    }
+}
+
+@export("gloam_step")
+pub fn step(mut p: Prairie, x: f64, y: f64, buttons: u32) {
+    if p.status != 1 { return }
+    let aim = pt(clamp(x, -1.0, 1.0), clamp(y, -1.0, 1.0))
+    if p.active == 0 {
+        if size(aim) < 0.01 && buttons == 0 { return }
+        p.active = 1
+    }
+    p.time += STEP
+    p.home.y = 400.0 + p.contract.tide * std.f64.sin(p.time * 0.128)
+    control(mut p, aim, buttons)
+    dangers(mut p)
+    herdMotion(mut p)
+    pasture(mut p)
+    if success(p) {
+        finish(mut p)
+    } else if p.hearts == 0 || (p.assist == 0 && p.time >= p.contract.limit) {
+        p.status = 3
+        let loc = p.player.pos
+        emit(mut p, 13, loc, 0)
+    }
+}

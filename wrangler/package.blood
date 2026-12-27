@@ -1,0 +1,4 @@
+Package {
+    name: "wrangler"
+    ffi: Ffi { symbols: ["gloam_*"] }
+}

@@ -1,0 +1,218 @@
+namespace wrangler
+
+// The host owns the storage. All persistent simulation data lives in this
+// pointer-free value, including the current line, the herd and the ranch.
+// Fields have eight-byte alignment. tools/layout.mjs derives the read-only
+// JS views from these declarations. Positions are in prairie yards.
+@repr(C)
+@derive(Copy)
+pub struct Point {
+    pub x: f64 = 0.0
+    pub y: f64 = 0.0
+}
+
+@repr(C)
+@derive(Copy)
+pub struct Mount {
+    pub pos: Point = Point {}
+    pub vel: Point = Point {}
+    pub stride: f64 = 0.0
+    pub heading: f64 = 0.0
+    pub turn: f64 = 0.0
+    pub effort: f64 = 0.0
+}
+
+@repr(C)
+@derive(Copy)
+pub struct Shade {
+    pub pos: Point = Point {}
+    pub vel: Point = Point {}
+    pub origin: Point = Point {}
+    pub kind: u64 = 0
+    // 0 free, 1 follows the player, 2 at home, 3 or 4 follows a hand.
+    pub state: u64 = 0
+    pub gait: f64 = 0.0
+    pub phase: f64 = 0.0
+    pub nerve: f64 = 0.0
+    pub tucked: f64 = 0.0
+    pub bound: f64 = 0.0
+    pub face: f64 = -1.0
+    pub lead: u64 = 0
+}
+
+@repr(C)
+@derive(Copy)
+pub struct Lamp {
+    pub pos: Point = Point {}
+    pub lit: u64 = 0
+    pub age: f64 = 0.0
+    pub graze: f64 = 0.0
+    pub radius: f64 = 0.0
+    pub fence: [Point; 24] = [Point {}; 24]
+    pub owner: u64 = 0
+    pub trade: u64 = 0
+    pub rank: u64 = 0
+    pub relay: f64 = 0.0
+}
+
+@repr(C)
+@derive(Copy)
+pub struct Rift {
+    pub pos: Point = Point {}
+    pub origin: Point = Point {}
+    pub radius: f64 = 0.0
+    pub amplitude: Point = Point {}
+    pub phase: f64 = 0.0
+    pub speed: f64 = 0.0
+}
+
+@repr(C)
+@derive(Copy)
+pub struct Hand {
+    pub horse: Mount = Mount {}
+    // 0 flanking, 1 collecting, 2 returning the charge, 3 turning.
+    pub state: u64 = 0
+    pub partner: u64 = 0
+    pub rest: f64 = 0.0
+}
+
+@repr(C)
+@derive(Copy)
+pub struct Record {
+    pub rides: u64 = 0
+    pub best: f64 = 0.0
+    pub stars: u64 = 0
+}
+
+@repr(C)
+@derive(Copy)
+pub struct Ranch {
+    pub frontier: u64 = 0
+    pub bank: u64 = 0
+    pub members: u64 = 0
+    pub roundups: u64 = 0
+    pub light: u64 = 0
+    pub catches: [u64; 4] = [0; 4]
+    pub kit: [u64; 5] = [0; 5]
+    pub jobs: [u64; 2] = [0; 2]
+    pub veteran: [u64; 2] = [0; 2]
+    pub lamps: [Lamp; 5] = [Lamp {}; 5]
+    pub records: [Record; 14] = [Record {}; 14]
+    pub gift: u64 = 0
+    pub largest: u64 = 0
+    pub grazed: u64 = 0
+    pub carried: u64 = 0
+}
+
+@repr(C)
+@derive(Copy)
+pub struct Event {
+    pub tag: u64 = 0
+    pub pos: Point = Point {}
+    pub extra: u64 = 0
+}
+
+@repr(C)
+@derive(Copy)
+pub struct Contract {
+    pub target: u64 = 0
+    pub kind: u64 = 0
+    pub need: u64 = 0
+    pub lamps: u64 = 0
+    pub opens: u64 = 0
+    pub pair: u64 = 0
+    pub limit: f64 = 0.0
+    pub ace: f64 = 0.0
+    pub wind: f64 = 0.0
+    pub tide: f64 = 0.0
+}
+
+@repr(C)
+pub struct Prairie {
+    pub ranch: Ranch = Ranch {}
+    // 0 new, 1 riding, 2 camp, 3 lost, 4 homecoming
+    pub status: u64 = 0
+    pub stage: u64 = 0
+    pub assist: u64 = 0
+    pub contract: Contract = Contract {}
+    pub time: f64 = 0.0
+    pub active: u64 = 0
+    pub player: Mount = Mount {}
+    pub home: Point = Point {}
+    pub speed: f64 = 0.0
+    pub stamina: f64 = 1.0
+    pub whistle: f64 = 0.0
+    pub call: Point = Point {}
+    pub burning: f64 = 0.0
+    pub shelter: u64 = 0
+    pub hearts: u64 = 3
+    pub capacity: u64 = 3
+    pub healing: f64 = 0.0
+    pub stun: f64 = 0.0
+    pub seats: [Hand; 2] = [Hand {}; 2]
+    pub herd: [Shade; 24] = [Shade {}; 24]
+    pub count: u64 = 0
+    pub faults: [Rift; 9] = [Rift {}; 9]
+    pub hazardCount: u64 = 0
+    pub rope: [Point; 320] = [Point {}; 320]
+    pub knots: u64 = 0
+    pub length: f64 = 0.0
+    pub spool: f64 = 0.0
+    pub clasp: f64 = 0.0
+    pub seal: [Point; 322] = [Point {}; 322]
+    pub corners: u64 = 0
+    pub sealed: f64 = 0.0
+    pub chain: u64 = 0
+    pub biggest: u64 = 0
+    pub following: u64 = 0
+    pub delivered: u64 = 0
+    pub kinds: [u64; 4] = [0; 4]
+    pub earned: u64 = 0
+    pub stars: u64 = 0
+    pub bruises: u64 = 0
+    pub bonus: u64 = 0
+    pub passive: u64 = 0
+    pub ferry: u64 = 0
+    pub lastGift: u64 = 0
+    pub favor: u64 = 0
+    pub spark: Point = Point {}
+    pub pulse: f64 = 0.0
+    pub strikes: u64 = 0
+    pub grace: f64 = 0.0
+    pub message: [Event; 32] = [Event {}; 32]
+    pub serial: u64 = 0
+}
+
+priv const STEP: f64 = 0.016666666666666666
+priv const TAU: f64 = 6.283185307179586
+
+priv fn pt(x: f64, y: f64) -> Point { Point { x, y } }
+priv fn add(a: Point, b: Point) -> Point { pt(a.x + b.x, a.y + b.y) }
+priv fn sub(a: Point, b: Point) -> Point { pt(a.x - b.x, a.y - b.y) }
+priv fn scaled(a: Point, n: f64) -> Point { pt(a.x * n, a.y * n) }
+priv fn sq(a: Point) -> f64 { a.x * a.x + a.y * a.y }
+priv fn size(a: Point) -> f64 { std.f64.sqrt(sq(a)) }
+priv fn dist(a: Point, b: Point) -> f64 { size(sub(a, b)) }
+priv fn clamp(x: f64, a: f64, b: f64) -> f64 { if x < a { a } else if x > b { b } else { x } }
+priv fn safe(x: f64) -> f64 { if x < 0.0001 { 0.0001 } else { x } }
+priv fn unit(a: Point) -> Point { scaled(a, 1.0 / safe(size(a))) }
+priv fn mix(a: Point, b: Point, t: f64) -> Point { add(a, scaled(sub(b, a), t)) }
+priv fn radial(angle: f64, radius: f64) -> Point { scaled(pt(std.f64.cos(angle), std.f64.sin(angle)), radius) }
+priv fn cross(a: Point, b: Point) -> f64 { a.x * b.y - a.y * b.x }
+priv fn insideField(a: Point, pad: f64) -> Point { pt(clamp(a.x, pad, 1300.0 - pad), clamp(a.y, pad, 800.0 - pad)) }
+priv fn reduceTimer(t: f64) -> f64 { if t > STEP { t - STEP } else { 0.0 } }
+
+priv fn emit(mut p: Prairie, tag: u64, pos: Point, extra: u64) {
+    p.message[p.serial % 32] = Event { tag, pos, extra }
+    p.serial += 1
+}
+
+@export("gloam_init")
+pub fn init(mut p: Prairie) {
+    p = Prairie {}
+    p.ranch.lamps[0].pos = pt(477.0, 391.0)
+    p.ranch.lamps[1].pos = pt(725.0, 188.0)
+    p.ranch.lamps[2].pos = pt(823.0, 613.0)
+    p.ranch.lamps[3].pos = pt(1071.0, 265.0)
+    p.ranch.lamps[4].pos = pt(1118.0, 587.0)
+}
