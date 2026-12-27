@@ -126,7 +126,8 @@ export class Range {
           curl(c,'#6ffdef84',1.45*k,source.x,source.y-10*k,mid,source.y+18*k,mid,q.y+11*k,q.x,q.y-17*k);
         }
       }
-      actors.push({q,shade:a});
+      const kin=i===2&&p.stage===4?1:i===0&&p.stage===5?2:0;
+      actors.push({q,shade:a,kin});
     }
     if(!simple){
       this.shadows??=new Shadows();
@@ -159,7 +160,7 @@ export class Range {
         for(let j=0;j<p.ranch.veteran[index];j++)star(c,q.x+(j-1.5)*6*k,q.y-85*k,3*k,jade);
       }else if (shade){
         place(c,q.x,q.y,k);
-        drawShade(c,shade,t,reduce);
+        drawShade(c,shade,t,reduce,actor.kin);
         if(shade.tucked>0){
           star(c,-11,-65,3.6,'#ddebff');
           star(c,4,-70,2.8,'#ddebff');

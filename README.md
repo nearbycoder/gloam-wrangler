@@ -1,8 +1,21 @@
 # Gloam Wrangler
 
-Ride a loop of glowing rope around the shadows that follow a walking town.
+Ride ahead of a walking town. Loop your glowing trail around the shadows and lead them home.
+
+**[Play free](https://nearbycoder.github.io/gloam-wrangler/play/)** · [Ranch almanac](https://nearbycoder.github.io/gloam-wrangler/) · [Watch the 50-second trailer](https://nearbycoder.github.io/gloam-wrangler/media/trailer-720.mp4) · [English captions](docs/media/trailer.vtt)
 
 ![Rue and June riding across the night range](docs/media/cover.webp)
+
+## Out on the range
+
+Every evening, Bellwether sprouts legs and walks west. You’re Rue, the lamplighter, riding a mare named June. Find out why the shadows keep coming through the gate over ten short nights, then return for changing roundups.
+
+- Ride around one or more animals and cross the light behind you. The shape you ride determines what you catch. Bring the collared herd to the amber gate.
+- Enclose a diamond post to keep your patch of prairie. The fence remembers the shape of the loop. Beacons cast safe paths to the moving gate, shelter you from rifts and heal your lamp.
+- Spend lamplight on five two-rank upgrades. Hire Kit and Sol, then train them as couriers, scouts or guards. Each of the five posts can shelter, graze or relay. Change jobs for free and keep all four training ranks.
+- Bring back different breeds to change the next ride. At 5, 15, 30 and 60 returns, each breed’s trust grows. Find 14 lost articles for family stories, faster couriers and extra income. Revisit a ride in the Journal for missing keepsakes, better times and all three stars.
+
+**First-night challenge.** Ride the dotted turn around both calves and the post. Get back to the amber gate within 31 seconds without a hit. That single loop can earn 13 lamplight, enough to hire Kit for 8 and braid your line for 5. The [controls guide](https://nearbycoder.github.io/gloam-wrangler/#controls) shows the route using a separate copy of the game.
 
 ## Play locally
 
@@ -12,7 +25,7 @@ Use Node 22 or newer. The release game is precompiled in `docs/play/game.wasm`. 
 npm run dev
 ```
 
-Open [the game on localhost](http://127.0.0.1:41853/gloam-wrangler/play/). The server serves only `docs/`. Set `PORT` for another port.
+Open the [almanac](http://127.0.0.1:41853/gloam-wrangler/) or [the game on localhost](http://127.0.0.1:41853/gloam-wrangler/play/). The server serves only `docs/`. Set `PORT` for another port.
 
 Ride with WASD, arrows or the left stick. Alternatively draw a path with the mouse or a finger. Cross your own turquoise trail to capture everything inside. Lead the collared shadows into the amber pasture.
 
@@ -31,7 +44,11 @@ The trail map stops time so you can draw a longer route across the whole range. 
 | Ride route | Enter or Q | Ride path | Y |
 | Cancel map | Escape | Back | B |
 | Pause | Escape or P | Pause | Menu |
-| Menus | Arrows, Enter, Escape | Tap or click | D-pad, A, B |
+| Menus | Arrows or Tab, Enter, Escape | Tap or click | D-pad, A, B, bumpers |
+| Scroll | Page Up / Page Down | Swipe or wheel | Right stick, hold LT for the story |
+| Mute | M | Settings or sound icon | Settings |
+
+Start with **Saddle up**. Pause to restart a night, review the field notes or save and leave. Settings include separate sound levels, speech captions, reduced motion, lighter graphics and riding hints.
 
 The Easy trail setting removes the time limit, adds two flames, slows the herd and widens the catch. Your current ride, accepted route, ranch and settings live on this device under `nearbycoder.gloam-wrangler.v1`. Blocked storage allows play until the tab closes.
 
@@ -56,7 +73,28 @@ The release toolchain runs under WSL on Ubuntu 26.04.1 LTS for x86-64.
 
 Check `clang --version` and `wasm-ld --version` in the build shell. Other LLVM editions may change the binary size. The build uses `blood build wrangler --emit cdylib --target wasm32-unknown-unknown --release -o ../docs/play/game.wasm` from inside the package.
 
-For browser tests, install the pinned development dependency with `npm ci`, start `npm run dev` and run `npm run test:browser` in another terminal. This uses an installed Chrome, with snapshots written to `test-results/`. Set `CHROME_CHANNEL` to select another installed Chromium channel and `GLOAM_SITE` to use a different base URL ending in a slash.
+For browser tests, install the locked development dependencies with `npm ci`. Start `npm run dev`, then run the following in a second terminal.
+
+```sh
+npm run test:browser
+npm run test:a11y
+npm run test:site
+```
+
+These tests use an installed Chrome and write screenshots to `test-results/`. Set `CHROME_CHANNEL` for another installed Chromium channel or `GLOAM_SITE` for a different base URL ending in a slash. See [release verification](QA.md) for coverage, timings and limitations.
+
+## Publishing and media
+
+The static site is self-contained under [docs](docs/). GitHub Pages can serve that directory from the main branch under the repository subpath. Keep the included `.nojekyll` and the relative folder structure. No runtime build or services are required.
+
+| Site path | Contents |
+| --- | --- |
+| [`play/`](docs/play/) | Complete game and WebAssembly |
+| [`media/cover.webp`](docs/media/cover.webp) | 1672 × 941 cover |
+| [`media/trailer-720.mp4`](docs/media/trailer-720.mp4) | 50-second gameplay trailer |
+| [`media/trailer.vtt`](docs/media/trailer.vtt) | English captions |
+| [`media/amos.mp3`](docs/media/amos.mp3) | Amos, 3.5 seconds. “Ride a circle. Cross your own trail.” |
+| [`media/plates/`](docs/media/plates/) | Five full-size screenshots and smaller versions |
 
 ## Credits and licenses
 

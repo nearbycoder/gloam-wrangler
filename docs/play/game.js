@@ -354,7 +354,7 @@ class Trail {
     if(this.opts.guide) {
       const kind=this.controls.kind;
       if(p.stage===0&&!p.active) {
-        txt=kind==='keys'?'WASD or arrows to ride · You can also draw a path':kind==='pad'?'Steer with the left stick · Ride the dotted loop':'Draw the dotted loop, then lift to ride';
+        txt=kind==='keys'?'WASD or arrows to ride · You can also draw a path':kind==='pad'?'Steer with the left stick · Ride the dotted loop':'Trace the dotted loop. June follows your line.';
       } else if(!p.active||p.time<4.7)txt=nights[p.stage].hint;
       if(p.stage===0&&p.following>0)txt='Ride into the amber pasture';
       if(p.stage===1&&p.ranch.light===1&&(!p.active||p.time<4.7))txt='Bring three home. A second beacon opens to the north.';

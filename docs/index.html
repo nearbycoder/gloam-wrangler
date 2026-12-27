@@ -2,18 +2,238 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Gloam Wrangler · The Bellwether Almanac</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Gloam Wrangler · A moonlit herding adventure</title>
+  <meta name="description" content="Ride ahead of a walking town. Loop a trail of light around the shadows and lead them home. A free, single-player western for your browser.">
+  <meta name="theme-color" content="#12112b">
+  <meta property="og:title" content="Gloam Wrangler">
+  <meta property="og:type" content="website">
+  <meta property="og:description" content="Ride a circle. Cross your own trail. Bring the shadows home.">
+  <meta property="og:image" content="https://nearbycoder.github.io/gloam-wrangler/media/cover.webp">
+  <meta property="og:image:alt" content="A lamplighter on a galloping horse loops a turquoise rope around a calf made of starlight.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="media/brand.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="common.css">
-  <link rel="icon" href="media/brand.svg">
-  <style>body{min-height:100svh;display:grid;align-content:center;background:linear-gradient(90deg,#130d28ee,transparent),url(media/cover.webp) 70% center/cover}main{padding:6%;max-width:640px;text-align:center}img{width:100%}p{margin:1em auto 2em;font-size:1.2rem;line-height:1.5}footer{margin-top:28px;display:flex;justify-content:center;gap:19px}</style>
+  <link rel="stylesheet" href="almanac.css">
+  <script type="module" src="almanac.js"></script>
 </head>
-<body>
+<body id="top">
+  <a class="skip button" href="#cover">Skip to game</a>
+  <header class="mast">
+    <div class="shell">
+      <a href="#top" class="imprint"><img src="media/brand.svg" width="41" height="41" alt="">Bellwether Almanac</a>
+      <nav id="contents" aria-label="In this almanac">
+        <a href="#rides">Night rides</a>
+        <a href="#herd">Herd book</a>
+        <a href="#controls">Controls</a>
+      </nav>
+      <button type="button" id="motion" class="small-link" aria-pressed="true">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8H12a3 3 0 1 0-3-3M1 12H19a3 3 0 1 0-3-3M5 16H14a3 3 0 1 1-3 3"/></svg>
+        Motion <span>on</span>
+      </button>
+      <button id="toggle" class="small-link" aria-label="Menu" aria-controls="contents" aria-expanded="false" data-icon="menu"></button>
+    </div>
+  </header>
   <main>
-    <h1><img src="media/wordmark.svg" alt="Gloam Wrangler"></h1>
-    <p>Loop a glowing trail around the shadows following a walking town. Lead them back to the light.</p>
-    <a class="button" href="play/">Play free</a>
-    <footer><a href="https://github.com/nearbycoder/gloam-wrangler">Source &amp; licenses</a><a href="https://buymeacoffee.com/nearbycoder">Buy me a coffee</a></footer>
+    <section id="cover" aria-labelledby="title">
+      <div class="spread">
+        <picture>
+          <source media="(max-width: 460px), (max-width: 740px) and (min-height: 511px)" srcset="media/cover.webp">
+          <img class="painting" src="media/range.webp" alt="Rue leans low in the saddle and casts a glowing loop around a calf with stars for eyes." fetchpriority="high" width="2404" height="941">
+        </picture>
+        <div class="bill">
+          <p class="kicker ribbon">A moonlit herding adventure</p>
+          <h1 id="title"><img src="media/wordmark.svg" width="760" height="366" alt="Gloam Wrangler"></h1>
+          <p class="premise">Ride ahead of a walking town. Loop your trail of light around the shadows and lead them home.</p>
+          <div class="actions">
+            <a class="button start" href="play/" data-icon="lasso">Play free</a>
+            <a class="button secondary watch" href="media/trailer-720.mp4" aria-haspopup="dialog" data-icon="play">Watch trailer <span>0:50</span></a>
+          </div>
+          <p class="stamp details">One player <i></i> In your browser <i></i> Saves locally</p>
+        </div>
+        <button id="wander" aria-label="Follow the wandering star" aria-haspopup="dialog" title="Follow the wandering star">
+          <svg width="70" height="60" viewBox="0 0 70 60" aria-hidden="true"><path d="M3 37 20 42 42 24 61 29" fill="none" stroke="#84eeda" opacity=".39" stroke-dasharray="2 4"/><path d="M1 37h4m-2-2v4M16 42h8m-4-5v10M58 29h6m-3-3v6" stroke="#fcdbaf"/><path fill="#acffee" d="M42 6l2 15 9 3-9 2-2 16-2-16-10-2 10-3Z"/></svg>
+        </button>
+      </div>
+    </section>
+    <section id="rides" aria-labelledby="rides-title">
+      <div class="shell ride-layout">
+        <div class="dispatch">
+          <p class="kicker rubric"><span>01</span> Night rides</p>
+          <h2 id="rides-title">The town walks at sundown.</h2>
+          <p>Bellwether puts one foot in front of the other and heads west. You’re Rue, its lamplighter. Tonight something’s keeping pace in the grass.</p>
+          <p>Take the reins for ten nights, then ride on in four changing roundups. Each patch of prairie you light stays yours.</p>
+        </div>
+        <figure class="folio" aria-label="Gameplay screenshots" aria-roledescription="gallery">
+          <a class="print" id="enlarge" href="media/plates/wash.webp" aria-haspopup="dialog" aria-label="Enlarge Bridle Wash screenshot">
+            <img id="shot" src="media/plates/wash.webp" srcset="media/plates/wash-sm.webp 720w, media/plates/wash.webp 1600w" sizes="(max-width:900px) 92vw, 55vw" width="1600" height="900" loading="lazy" alt="Rue’s turquoise loop sweeps around two grazing calves and a diamond post beside the amber pasture.">
+            <span data-icon="fullscreen"></span>
+          </a>
+          <figcaption>
+            <button class="icon-btn prev" aria-label="Previous screenshot" data-icon="back"></button>
+            <div aria-live="polite" aria-atomic="true">
+              <h3><span class="stamp" id="plate-number">01 / 05</span><span id="plate-title">Bridle Wash</span></h3>
+              <p id="plate-text">Cross your own glowing trail to catch everything inside.</p>
+            </div>
+            <button class="icon-btn next" aria-label="Next screenshot" data-icon="next"></button>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+    <section id="herd" aria-labelledby="herd-title">
+      <div class="shell">
+        <p class="kicker rubric"><span>02</span> Notes from the range</p>
+        <h2 id="herd-title">The herd book</h2>
+        <p class="standfirst">The kind you bring home most often each night leaves a gift for the next ride.</p>
+        <div class="specimens">
+          <article>
+            <canvas width="480" height="332" role="img" aria-label="A shaggy bison calf with a turquoise mane"></canvas>
+            <h3>Woolbacks</h3>
+            <p>They graze in close families. Swing wide and take the whole bunch in one turn.</p>
+            <p class="gift" data-icon="flame">An extra flame</p>
+            <button class="listen" data-icon="volume">Hear call<span class="sr"> of the Woolback</span></button>
+          </article>
+          <article>
+            <canvas width="480" height="332" role="img" aria-label="A long-eared hare edged in gold"></canvas>
+            <h3>Jackwinds</h3>
+            <p>One hoofbeat sends them flying. Whistle just before you turn to settle their nerves.</p>
+            <p class="gift" data-icon="spur">Quicker recovery</p>
+            <button class="listen" data-icon="volume">Hear call<span class="sr"> of the Jackwind</span></button>
+          </article>
+          <article>
+            <canvas width="480" height="332" role="img" aria-label="A pronghorn crowned with violet light"></canvas>
+            <h3>Windhorns</h3>
+            <p>Look for antlers running shoulder to shoulder. Cut across their path to get ahead.</p>
+            <p class="gift" data-icon="lasso">A longer rope</p>
+            <button class="listen" data-icon="volume">Hear call<span class="sr"> of the Windhorn</span></button>
+          </article>
+          <article>
+            <canvas width="480" height="332" role="img" aria-label="A pink-tipped fox with a streaming tail"></canvas>
+            <h3>Foxfires</h3>
+            <p>They’ll turn to sniff your trail. Leave room inside the loop for that long tail.</p>
+            <p class="gift" data-icon="post">Wider shelter</p>
+            <button class="listen" data-icon="volume">Hear call<span class="sr"> of the Foxfire</span></button>
+          </article>
+        </div>
+        <div class="ruling">
+          <button id="record" class="small-link" hidden aria-haspopup="dialog" data-icon="moon">You found a song tucked in the binding</button>
+          <span aria-hidden="true">✦</span>
+        </div>
+        <p role="status" class="sr" id="heard"></p>
+        <p role="status" class="sr" id="discovery"></p>
+      </div>
+    </section>
+    <section id="controls" aria-labelledby="controls-title">
+      <div class="shell guide">
+        <div class="lessons">
+          <p class="kicker rubric"><span>03</span> Controls</p>
+          <h2 id="controls-title">Take the reins.</h2>
+          <p>June lays down a line wherever she runs. Turn back across it to close the loop, then lead your catch through the amber gate.</p>
+          <p><strong>Open the trail map</strong> to freeze time and plan a longer ride. The herd starts moving again as soon as you set off.</p>
+          <figure id="lesson" aria-label="A first loop with Amos">
+            <canvas width="720" height="384" role="img" aria-label="Rue rides around two calves and a diamond post, then takes both calves to the pasture."></canvas>
+            <figcaption>
+              <output>Ride around both calves.</output>
+              <q hidden>Ride a circle. Cross your own trail.</q>
+              <div>
+                <button class="small-link run" data-icon="play" disabled>Show first loop</button>
+                <button id="coach" class="small-link" data-icon="volume">Hear Amos</button>
+              </div>
+            </figcaption>
+            <audio preload="none" src="media/amos.mp3"></audio>
+          </figure>
+          <p class="aside">For a gentler ride, turn on <b>Easy trail</b> in Settings. It takes away the timer and gives you two more flames.</p>
+        </div>
+        <div class="guide-pages">
+          <div role="tablist" aria-label="Choose controls">
+            <button role="tab" id="keys" aria-controls="commands" aria-selected="true">Keyboard</button>
+            <button role="tab" id="pointer" aria-controls="commands" aria-selected="false" tabindex="-1">Mouse</button>
+            <button role="tab" id="touch" aria-controls="commands" aria-selected="false" tabindex="-1">Touch</button>
+            <button role="tab" id="pad" aria-controls="commands" aria-selected="false" tabindex="-1">Gamepad</button>
+          </div>
+          <div id="commands" role="tabpanel" tabindex="0" aria-labelledby="keys"></div>
+          <noscript>Ride with WASD, arrows, a gamepad stick, or a finger or mouse stroke. Cross your rope to catch shadows. Open the map with Q, Y or the map button. Choose How to ride in the game for the full guide.</noscript>
+        </div>
+      </div>
+    </section>
+    <div class="sundown">
+      <canvas id="horizon" aria-hidden="true"></canvas>
+      <a class="button" href="play/" data-icon="lasso">Play Gloam Wrangler</a>
+    </div>
   </main>
+  <footer>
+    <div class="shell">
+      <div class="byline"><img src="media/brand.svg" width="36" height="36" alt=""> A western by nearbycoder</div>
+      <nav aria-label="Game credits">
+        <a href="https://github.com/nearbycoder/gloam-wrangler">Source</a>
+        <a href="https://github.com/nearbycoder/gloam-wrangler/blob/main/CREDITS.md">Credits &amp; licenses</a>
+        <a href="https://buymeacoffee.com/nearbycoder" data-icon="coffee">Buy me a coffee</a>
+      </nav>
+    </div>
+  </footer>
+
+  <dialog id="cinema" aria-labelledby="film-title">
+    <div class="dialog-head">
+      <h2 id="film-title">Gloam Wrangler <span>· Trailer</span></h2>
+      <button class="icon-btn close" aria-label="Close trailer" data-icon="x" autofocus></button>
+    </div>
+    <video src="media/trailer-720.mp4" playsinline controls preload="none" width="1280" height="720" aria-label="Gloam Wrangler trailer">
+      <track kind="captions" src="media/trailer.vtt" srclang="en" label="English" default>
+    </video>
+    <div class="dialog-foot">
+      <details>
+        <summary>English transcript</summary>
+        <p><b>Pearl</b> Our town gets up and walks at sundown. Last night, something followed us.</p>
+        <p><b>Amos</b> Ride a circle. Cross your own trail.</p>
+        <p><i>Rope snaps. Bell rings.</i></p>
+        <p><b>Pearl</b> The lamplighter brought them in, two by two.</p>
+        <p><i>Hooves splash through water.</i></p>
+        <p><b>Pearl</b> Then one of them took a step. That limp. I knew that limp. It was my father’s. I looked down. My own shadow was gone.</p>
+        <p><b>Amos</b> Ride with the herd. Rope the sun.</p>
+        <p><i>Guitars swell over the galloping herd.</i></p>
+        <p><b>Pearl</b> See you at sunup.</p>
+      </details>
+      <a class="small-link" href="play/" data-icon="next">Play free</a>
+    </div>
+  </dialog>
+  <dialog id="viewer" aria-labelledby="view-title">
+    <div class="dialog-head">
+      <h2 id="view-title">Bridle Wash</h2>
+      <button class="icon-btn close" aria-label="Close screenshot" data-icon="x" autofocus></button>
+    </div>
+    <img width="1600" height="900" alt="">
+    <div class="dialog-foot">
+      <button class="icon-btn prev" aria-label="Previous screenshot" data-icon="back"></button>
+      <p aria-live="polite"></p>
+      <button class="icon-btn next" aria-label="Next screenshot" data-icon="next"></button>
+    </div>
+  </dialog>
+  <dialog id="stars" class="keepsake" aria-labelledby="stars-title">
+    <div class="dialog-head">
+      <p class="kicker">A note in the margin</p>
+      <button class="icon-btn close" aria-label="Close star chart" data-icon="x" autofocus></button>
+    </div>
+    <div class="inset">
+      <h2 id="stars-title">The North Catch</h2>
+      <canvas width="840" height="316" role="img" aria-label="A constellation tracing the letters N and C across the night sky"></canvas>
+      <p>“When the road washed out, Pa had me watch two letters in the sky. I thought they stood for North Creek. He said it was the fellow who hung the stars.”</p>
+      <p class="kicker">Pearl’s chart · nearbycoder</p>
+      <a class="small-link" href="media/cover.webp" download="gloam-wrangler.webp" data-icon="star">Keep the cover art</a>
+    </div>
+  </dialog>
+  <dialog id="recording" class="keepsake" aria-labelledby="song-title">
+    <div class="dialog-head">
+      <p class="kicker">All four calls · Hidden track</p>
+      <button class="icon-btn close" aria-label="Close music" data-icon="x" autofocus></button>
+    </div>
+    <div class="inset">
+      <div class="groove" aria-hidden="true"><img width="46" height="46" src="media/brand.svg" alt=""></div>
+      <h2 id="song-title">Switchgrass</h2>
+      <p>The tune they play on the porch while the last lamp’s still burning.</p>
+      <audio aria-label="Switchgrass, instrumental from Gloam Wrangler" controls preload="none" src="media/audio/switchgrass.mp3"></audio>
+      <p class="kicker">An original from Gloam Wrangler</p>
+    </div>
+  </dialog>
 </body>
 </html>
