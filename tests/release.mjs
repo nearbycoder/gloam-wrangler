@@ -9,7 +9,8 @@ const root=new URL('../docs/',import.meta.url);
 const mime={
   html:['text/html'],css:['text/css'],js:['text/javascript','application/javascript'],
   mp3:['audio/mpeg','audio/mp3'],mp4:['video/mp4'],vtt:['text/vtt'],
-  wasm:['application/wasm'],svg:['image/svg+xml'],webp:['image/webp']
+  wasm:['application/wasm'],svg:['image/svg+xml'],webp:['image/webp'],
+  png:['image/png'],webmanifest:['application/manifest+json']
 };
 let count=0,size=0;
 async function check(name){
