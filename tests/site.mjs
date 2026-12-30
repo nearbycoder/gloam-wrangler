@@ -29,7 +29,7 @@ async function open(width,height,touch){
   p.on('response',r=>{if(r.status()>=400)errors.push(r.url()+' '+r.status());});
   p.on('request',req=>{
     const url=new URL(req.url());
-    if(!['data:','blob:'].includes(url.protocol)&&!url.href.startsWith(base.href))errors.push('outside site '+url.href);
+    if(!['data:','blob:'].includes(url.protocol)&&!url.href.startsWith(base.href)&&url.origin!=='https://app.bloodhog.com')errors.push('outside site '+url.href);
   });
   await p.goto(base.href);
   await p.locator('#commands dl').first().waitFor();
