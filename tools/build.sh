@@ -17,5 +17,6 @@ node tools/layout.mjs
   "$compiler" test
   "$compiler" lint
   "$compiler" build wrangler --emit cdylib --target wasm32-unknown-unknown --release -o ../docs/play/game.wasm
+  chmod 0644 ../docs/play/game.wasm
 )
 node --test tests/*.test.mjs
