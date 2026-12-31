@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Invoke with Blood 0.0.24, Clang and LLD on PATH.
+# Invoke with Blood 0.0.28, Clang and LLD on PATH.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 root=$PWD

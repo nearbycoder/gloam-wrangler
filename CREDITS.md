@@ -35,7 +35,7 @@ Pearl narrates, with two replies from Amos. **The Return** was composed for the 
 
 | Component | Use and terms |
 | --- | --- |
-| [Blood 0.0.24](https://github.com/anomalyco/blood/releases/tag/v0.0.24) | Compiler and runtime. See [Blood license](licenses/Blood.txt). |
+| [Blood 0.0.28](https://github.com/anomalyco/blood/releases/tag/v0.0.28) | Compiler and runtime. See [Blood license](licenses/Blood.txt). |
 | [Rye](https://fonts.google.com/specimen/Rye) | Display lettering and the arched wordmark, [SIL OFL 1.1](docs/fonts/rye-OFL.txt). |
 | [Fraunces](https://fonts.google.com/specimen/Fraunces) | Text, [SIL OFL 1.1](docs/fonts/fraunces-OFL.txt). |
 | [Barlow Condensed](https://fonts.google.com/specimen/Barlow+Condensed) | Labels and controls, [SIL OFL 1.1](docs/fonts/barlowcondensed-OFL.txt). |

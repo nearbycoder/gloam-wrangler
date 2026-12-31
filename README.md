@@ -54,7 +54,7 @@ The Easy trail setting removes the time limit, adds two flames, slows the herd a
 
 ## Build and test
 
-The Blood 0.0.24 package in [wrangler](wrangler/) owns movement, lasso geometry, herd behavior, hazards, shelter, progression and the ranch economy. JavaScript handles input, drawing, sound and storage. With [Blood](https://blood-lang.org/), Clang, LLD and Node on your path in Linux or WSL, use the following commands.
+The Blood 0.0.28 package in [wrangler](wrangler/) owns movement, lasso geometry, herd behavior, hazards, shelter, progression and the ranch economy. JavaScript handles input, drawing, sound and storage. With [Blood](https://blood-lang.org/), Clang, LLD and Node on your path in Linux or WSL, use the following commands.
 
 ```sh
 bash tools/build.sh
@@ -67,7 +67,7 @@ The release toolchain runs under WSL on Ubuntu 26.04.1 LTS for x86-64.
 
 | Component | Build used |
 | --- | --- |
-| Blood | 0.0.24, store vintage `#e480e909`, official Linux x86-64 distribution |
+| Blood | 0.0.28, store vintage `#b6a0044a`, official Linux x86-64 distribution |
 | Clang | Ubuntu clang 21.1.8 (6ubuntu1), `clang-21` package `1:21.1.8-6ubuntu1` |
 | wasm-ld | Ubuntu LLD 21.1.8, `lld-21` package `1:21.1.8-6ubuntu1` |
 

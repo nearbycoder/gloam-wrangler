@@ -49,7 +49,7 @@ See the [build and test instructions](README.md#build-and-test). Start the local
 
 [The repeatable rider](tests/rider.mjs) steers with direction and action flags, reads the simulation and buys gear. It is a separate check from the timed browser ride. [Late-game layout tests](tests/late-game.mjs) and [accessibility tests](tests/accessibility.mjs) reuse records earned by that rider to open specific screens. The main browser control tests begin fresh. The mobile paths use Chrome device metrics and actual emulated touch sequences. The controller path provides a standard gamepad through the browser gamepad interface.
 
-Two isolated builds with the [documented toolchain](README.md#build-and-test) produced the same 68,494-byte WebAssembly file. Its SHA-256 is `19cdc091f3cf32a5d97c9119aad5bd2803616296266b995d09c7c89f1e96f9fa`.
+Two isolated builds with the [documented toolchain](README.md#build-and-test) produced the same 72,967-byte WebAssembly file. Its SHA-256 is `1020a49c87e510a8fe6aa57880859650bf909d3b8ea9e965e2d628a257d6dbf5`.
 
 ## Browser compatibility
 
